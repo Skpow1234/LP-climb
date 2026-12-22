@@ -151,5 +151,33 @@ describe("demo UI", () => {
     expect(last).toContain('type="image/avif"');
     expect(last).toContain('type="image/webp"');
   });
+
+  it("uses local theme preview images instead of live API thumbnail renders", async () => {
+    const { window } = await setupDom();
+    await waitFor(() => window.document.querySelectorAll("img[data-theme-thumb]").length === 7);
+    const thumbs = Array.from(window.document.querySelectorAll("img[data-theme-thumb]")) as HTMLImageElement[];
+    expect(thumbs).toHaveLength(7);
+    for (const img of thumbs) {
+      const src = img.getAttribute("src") || "";
+      expect(src).toMatch(/^\.\/theme-previews\/[a-z]+\.svg$/);
+      expect(src).not.toContain("/v1/render");
+      expect(src).not.toContain("height=160");
+    }
+  });
+
+  it("rejects invalid theme colors before requesting a render", async () => {
+    const { window } = await setupDom();
+    await waitFor(() => String(window.document.getElementById("exportUrlPre")?.textContent || "").includes("/v1/render."));
+
+    const accent = window.document.getElementById("accent") as HTMLInputElement;
+    accent.value = "green";
+    const fetchMock = window.fetch as unknown as ReturnType<typeof vi.fn>;
+    fetchMock.mockClear();
+
+    const renderBtn = window.document.getElementById("renderBtn") as HTMLButtonElement;
+    renderBtn.click();
+    await waitFor(() => String(window.document.getElementById("errorMessage")?.textContent || "").includes("valid color"));
+    expect(fetchMock).toHaveBeenCalledTimes(0);
+  });
 });
 

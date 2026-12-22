@@ -60,6 +60,13 @@ export type RenderParams = {
    * UI).
    */
   style?: RenderStyle;
+  /** Optional GitHub display name shown on the card. Falls back to `user`. */
+  displayName?: string;
+  /**
+   * Optional avatar image href. Prefer a `data:` URI so README embeds and
+   * rasterizers can draw the photo without fetching remote assets.
+   */
+  avatarHref?: string;
 };
 
 /**
@@ -416,11 +423,17 @@ ${teamBadgesSvg ? `  ${teamBadgesSvg}\n` : ""}${teamMarkersSvg ? `  ${teamMarker
 </svg>`;
 }
 
+const RESVG_FONT = {
+  loadSystemFonts: true,
+  defaultFontFamily: "Segoe UI"
+} as const;
+
 export function renderRankedClimbPng(p: RenderParams): Buffer {
   const svg = renderRankedClimbSvg(p);
   const resvg = new Resvg(svg, {
-    // Use the SVG's width/height; no external assets.
-    background: p.theme.bg
+    // Use the SVG's width/height; avatar photos are inlined as data URIs.
+    background: p.theme.bg,
+    font: RESVG_FONT
   });
   return resvg.render().asPng();
 }
@@ -431,7 +444,7 @@ export function renderRankedClimbPng(p: RenderParams): Buffer {
  */
 function rasterizeRgba(p: RenderParams): { pixels: Buffer; width: number; height: number } {
   const svg = renderRankedClimbSvg(p);
-  const rendered = new Resvg(svg, { background: p.theme.bg }).render();
+  const rendered = new Resvg(svg, { background: p.theme.bg, font: RESVG_FONT }).render();
   // sharp expects a Node Buffer for raw input; resvg returns a Uint8Array.
   return {
     pixels: Buffer.from(rendered.pixels),
@@ -491,7 +504,7 @@ export function renderRankedClimbGif(p: RenderParams, opts: RenderGifOptions = {
     // iteration wraps back to 0 without a visible duplicate hold.
     const progress = i / frames;
     const svg = renderRankedClimbSvg({ ...p, staticProgress: progress });
-    const rendered = new Resvg(svg, { background: p.theme.bg }).render();
+    const rendered = new Resvg(svg, { background: p.theme.bg, font: RESVG_FONT }).render();
     const { width, height } = rendered;
     const pixels = rendered.pixels;
     lastWidth = width;

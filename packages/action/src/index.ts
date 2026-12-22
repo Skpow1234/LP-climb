@@ -1,7 +1,12 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { fetchGithubContributionCells, isGithubContribError } from "@lp-climb/github-contrib";
+import {
+  fetchAvatarDataUri,
+  fetchGithubContributionPayload,
+  isGithubContribError
+} from "@lp-climb/github-contrib";
+import type { GithubUserProfile } from "@lp-climb/github-contrib";
 import { computeStats } from "@lp-climb/core";
 import {
   renderRankedClimbAvif,
@@ -18,15 +23,18 @@ import { parseOutputsOption } from "./outputsOptions.js";
 // Small in-memory cache so two outputs referencing the same `vs`/`team`
 // login don't refetch the GraphQL contribution grid. Keyed by lowercased
 // login since GitHub treats it case-insensitively.
-const contribCache = new Map<string, { cells: unknown[]; stats: ReturnType<typeof computeStats> }>();
+const contribCache = new Map<
+  string,
+  { cells: unknown[]; stats: ReturnType<typeof computeStats>; profile: GithubUserProfile }
+>();
 
 const loadClimber = async (user: string, githubToken: string) => {
   const key = user.toLowerCase();
   const cached = contribCache.get(key);
   if (cached) return cached;
-  const cells = await fetchGithubContributionCells({ user, githubToken });
-  const stats = computeStats(cells);
-  const entry = { cells: cells as unknown[], stats };
+  const payload = await fetchGithubContributionPayload({ user, githubToken });
+  const stats = computeStats(payload.cells);
+  const entry = { cells: payload.cells as unknown[], stats, profile: payload.profile };
   contribCache.set(key, entry);
   return entry;
 };
@@ -36,6 +44,7 @@ const renderOne = async (
   baseUser: string,
   baseCells: unknown[],
   baseStats: ReturnType<typeof computeStats>,
+  baseProfile: GithubUserProfile,
   githubToken: string
 ): Promise<Buffer | string> => {
   const style = out.style ?? "card";
@@ -60,12 +69,16 @@ const renderOne = async (
       )
     : undefined;
 
+  const avatarHref = style === "card" ? await fetchAvatarDataUri(baseProfile.avatarUrl) : undefined;
+
   const params = {
     user: baseUser,
     cells: baseCells as any,
     stats: baseStats,
     theme: out.theme,
     style,
+    displayName: baseProfile.name || baseUser,
+    ...(avatarHref ? { avatarHref } : {}),
     ...(out.width !== undefined ? { width: out.width } : {}),
     ...(out.height !== undefined ? { height: out.height } : {}),
     ...(vsData ? { vs: vsData } : {}),
@@ -120,7 +133,7 @@ const renderOne = async (
     for (const [i, out] of outputs.entries()) {
       console.log(`🖌 rendering ${out.format} (outputs[${i}]): ${out.filename}`);
 
-      const body = await renderOne(out, userName, base.cells, base.stats, githubToken);
+      const body = await renderOne(out, userName, base.cells, base.stats, base.profile, githubToken);
 
       fs.mkdirSync(path.dirname(out.filename), { recursive: true });
       fs.writeFileSync(out.filename, body);

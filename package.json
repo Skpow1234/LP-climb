@@ -17,17 +17,19 @@
     "lint": "bun --cwd packages/api run lint",
     "format": "bun --cwd packages/api run format",
     "demo": "bun --cwd packages/demo run dev",
-
     "dev:npm": "npm --workspace packages/api run dev",
     "build:npm": "npm --workspace packages/types run build && npm --workspace packages/core run build && npm --workspace packages/themes run build && npm --workspace packages/github-contrib run build && npm --workspace packages/svg-creator run build && npm --workspace packages/api run build && npm --workspace packages/action run build",
     "lint:npm": "npm --workspace packages/api run lint",
-    "format:npm": "npm --workspace packages/api run format"
-    ,
+    "format:npm": "npm --workspace packages/api run format",
     "theme-previews": "node scripts/generate-theme-previews.mjs",
-    "test": "npm --workspace packages/core run test && npm --workspace packages/svg-creator run test && npm --workspace packages/api run test && npm --workspace packages/action run test"
+    "test": "npm --workspace packages/core run test && npm --workspace packages/svg-creator run test && npm --workspace packages/api run test && npm --workspace packages/action run test && npm --workspace packages/demo run test"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",
     "vitest": "^3.2.4"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true,
+    "sharp@0.33.5": true
   }
 }

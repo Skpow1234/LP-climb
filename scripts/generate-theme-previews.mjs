@@ -66,3 +66,12 @@ for (const [id, theme] of Object.entries(THEMES)) {
   process.stdout.write(`wrote ${path.relative(root, filename)}\n`);
 }
 
+const demoPreviewDir = path.join(root, "packages", "demo", "public", "theme-previews");
+fs.mkdirSync(demoPreviewDir, { recursive: true });
+for (const id of Object.keys(THEMES)) {
+  const src = path.join(outDir, `${id}.svg`);
+  const dest = path.join(demoPreviewDir, `${id}.svg`);
+  fs.copyFileSync(src, dest);
+  process.stdout.write(`wrote ${path.relative(root, dest)}\n`);
+}
+

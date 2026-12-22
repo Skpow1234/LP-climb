@@ -187,7 +187,7 @@ describe("renderProfileCardSvg determinism", () => {
       height: 260
     });
 
-    // Hex badge + division + stars + top-% + 5 metric bars.
+    // Hex badge + division + top-% + 5 metric bars.
     expect(svg).toContain("hexBadge");
     expect(svg).toContain("class=\"division\"");
     expect(svg).toMatch(/>Top \d+%</);
@@ -204,6 +204,38 @@ describe("renderProfileCardSvg determinism", () => {
     // Primary user only: no `vs` or team markers.
     expect(svg).not.toContain("marker2");
     expect(svg).not.toContain("markerT0");
+  });
+
+  it("keeps compact badge content inside the 500x180 canvas", () => {
+    const cells = makeSyntheticCells();
+    const stats = computeStats(cells);
+    const theme = THEMES.rift;
+
+    const svg = renderProfileCardSvg({
+      user: "octocat",
+      displayName: "The Octocat",
+      cells,
+      stats,
+      theme,
+      width: 500,
+      height: 180
+    });
+
+    const footer = svg.match(/<text x="(\d+(?:\.\d+)?)" y="(\d+(?:\.\d+)?)" class="footer"/);
+    expect(footer).toBeTruthy();
+    expect(Number(footer![1])).toBeLessThanOrEqual(500 - 12);
+    expect(Number(footer![2])).toBeLessThanOrEqual(180 - 8);
+
+    const scores = [...svg.matchAll(/<text x="(\d+(?:\.\d+)?)" y="(\d+(?:\.\d+)?)" class="rowScore"/g)];
+    expect(scores).toHaveLength(5);
+    for (const score of scores) {
+      expect(Number(score[1])).toBeLessThanOrEqual(500 - 12);
+      expect(Number(score[2])).toBeLessThan(Number(footer![2]) - 6);
+    }
+
+    const promo = svg.match(/class="promo"[^>]*>([^<]*)</);
+    expect(promo?.[1]).toBeTruthy();
+    expect((promo?.[1] ?? "").length).toBeGreaterThan(0);
   });
 
   it("top-level dispatcher selects card by default and ladder when requested", () => {

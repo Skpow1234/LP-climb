@@ -109,11 +109,11 @@ export const THEMES: Record<ThemeId, Theme> = {
   rift: {
     id: "rift",
     name: "Rift",
-    bg: "#060B0A",
-    frame: "#19312B",
-    text: "#DFF7EC",
-    accent: "#2AE98C",
-    glow: "rgba(42, 233, 140, 0.35)",
+    bg: "#0d1117",
+    frame: "#21262d",
+    text: "#e6edf3",
+    accent: "#3fb950",
+    glow: "rgba(63, 185, 80, 0.35)",
     tier: {
       iron: "#4D5653",
       bronze: "#7A5836",

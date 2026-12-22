@@ -3,15 +3,11 @@ import { clamp, computeLpTimeline, TIERS } from "@lp-climb/core";
 import type { RenderParams } from "./index.js";
 
 /**
- * Profile-card renderer. Outputs a GitHub-tier style card (hex badge + 5
- * progress bars) as an alternative to the horizontal ladder. Inputs are the
- * same `RenderParams` the ladder uses so every rasterizer path (PNG / WebP /
- * AVIF / GIF) can reuse it unchanged.
+ * Profile-card renderer. github-tier inspired layout: circular avatar,
+ * display name, hex rank badge, and five scored progress rows.
  *
  * Card mode renders the primary user only. When `vs` or `team` are set the
- * renderer intentionally ignores them (same silent-ignore contract the ladder
- * uses for `team` when `vs` is set). Compare views continue to work great in
- * `?style=ladder`.
+ * renderer intentionally ignores them.
  */
 
 const DIV_ROMANS = ["IV", "III", "II", "I"] as const;
@@ -36,12 +32,16 @@ function fmtCompact(n: number): string {
   return String(Math.round(n));
 }
 
+function truncate(s: string, max: number) {
+  const t = s.trim();
+  if (t.length <= max) return t;
+  return `${t.slice(0, Math.max(1, max - 1))}…`;
+}
+
 type TierProgress = {
   tierId: string;
   tierLabel: string;
   division: string;
-  divIdx: number;
-  stars: number;
   lpToNext: number;
   nextLabel: string;
   topPct: number;
@@ -66,7 +66,6 @@ function tierProgress(lp: number, theme: Theme): TierProgress {
   const lpInTier = bounded - tier.lpMin;
   const divIdx = Math.min(3, Math.floor(lpInTier / divisionSize));
   const division = DIV_ROMANS[divIdx]!;
-  const stars = divIdx + 1;
 
   const nextDivLp = tier.lpMin + (divIdx + 1) * divisionSize;
   const lpToNext = Math.max(0, Math.round(nextDivLp - bounded));
@@ -74,8 +73,8 @@ function tierProgress(lp: number, theme: Theme): TierProgress {
     divIdx < 3
       ? `${tier.label} ${DIV_ROMANS[divIdx + 1]!}`
       : tierIdx < TIERS.length - 1
-      ? `${TIERS[tierIdx + 1]!.label} IV`
-      : "MAX";
+        ? `${TIERS[tierIdx + 1]!.label} IV`
+        : "MAX";
 
   const totalRange = maxLp - minLp;
   const frac = totalRange > 0 ? (bounded - minLp) / totalRange : 0;
@@ -85,8 +84,6 @@ function tierProgress(lp: number, theme: Theme): TierProgress {
     tierId: tier.id,
     tierLabel: tier.label,
     division,
-    divIdx,
-    stars,
     lpToNext,
     nextLabel,
     topPct,
@@ -102,9 +99,7 @@ type MetricRow = {
 };
 
 function computeMetricRows(stats: ContributionStats): MetricRow[] {
-  // Reference ceilings chosen so a very active developer (~daily commits,
-  // ~year-long streak) tops out near 100 on most bars. Tuned against the
-  // sample in the reference mock (1.3k commits ≈ 84/100).
+  // Ceilings chosen so a very active developer tops out near 100 on most bars.
   const ceil = {
     commits: 1550,
     streak: 100,
@@ -112,13 +107,17 @@ function computeMetricRows(stats: ContributionStats): MetricRow[] {
     month: 200,
     bestDay: 40
   };
-  const s = (v: number, c: number) =>
-    Math.max(0, Math.min(100, Math.round((v / c) * 100)));
+  const s = (v: number, c: number) => Math.max(0, Math.min(100, Math.round((v / c) * 100)));
 
   const maxCount = stats.maxDay?.count ?? 0;
   return [
     { icon: "commits", label: "Commits", value: fmtCompact(stats.total), score: s(stats.total, ceil.commits) },
-    { icon: "streak", label: "Streak", value: `${stats.currentStreakDays}d`, score: s(stats.currentStreakDays, ceil.streak) },
+    {
+      icon: "streak",
+      label: "Streak",
+      value: `${stats.currentStreakDays}d`,
+      score: s(stats.currentStreakDays, ceil.streak)
+    },
     { icon: "best", label: "Best", value: `${stats.bestStreakDays}d`, score: s(stats.bestStreakDays, ceil.best) },
     { icon: "month", label: "30d", value: fmtCompact(stats.last30DaysTotal), score: s(stats.last30DaysTotal, ceil.month) },
     { icon: "bestDay", label: "Best day", value: fmtCompact(maxCount), score: s(maxCount, ceil.bestDay) }
@@ -150,33 +149,36 @@ function starPath(cx: number, cy: number, r: number): string {
 
 /**
  * Tiny icon glyph for a metric row. All icons occupy a ~14x14 box centered at
- * (0, 0) so the row renderer can translate once and draw the icon + label
- * inline. Fills use the `.rowIcon` CSS class's stroke/fill (accent color).
+ * (0, 0). Fills use the `.rowIcon` gold/accent treatment from the card style.
  */
-function metricIcon(kind: MetricRow["icon"]): string {
+function metricIcon(kind: MetricRow["icon"], color: string): string {
+  const fill = `fill="${color}"`;
+  const stroke = `fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
   switch (kind) {
     case "commits":
-      return `<circle cx="0" cy="0" r="2.5" class="iconFill"/><circle cx="0" cy="0" r="6" class="iconStroke"/>`;
+      return `<circle cx="0" cy="0" r="2.4" class="iconFill" ${fill}/><circle cx="0" cy="0" r="6.1" class="iconStroke" ${stroke}/>`;
     case "streak":
-      return `<path d="M 0 -7 C 3 -3 5 -1 5 2 C 5 5 2.5 7 0 7 C -2.5 7 -5 5 -5 2 C -5 0 -3 -2 -1.5 -1 C -2 -3 -1 -5 0 -7 Z" class="iconFill"/>`;
+      return `<path d="M 0 -7 C 3 -3 5 -1 5 2 C 5 5 2.5 7 0 7 C -2.5 7 -5 5 -5 2 C -5 0 -3 -2 -1.5 -1 C -2 -3 -1 -5 0 -7 Z" class="iconFill" ${fill}/>`;
     case "best":
-      return `<path d="${starPath(0, 0, 6)}" class="iconFill"/>`;
+      return `<path d="${starPath(0, 0, 6)}" class="iconFill" ${fill}/>`;
     case "month":
-      return `<rect x="-6" y="-5" width="12" height="11" rx="1.5" class="iconStroke"/><rect x="-6" y="-5" width="12" height="3" class="iconFill"/><rect x="-4" y="-7" width="1.4" height="3" class="iconFill"/><rect x="2.6" y="-7" width="1.4" height="3" class="iconFill"/>`;
+      return `<rect x="-6" y="-5" width="12" height="11" rx="1.5" class="iconStroke" ${stroke}/><rect x="-6" y="-5" width="12" height="3" class="iconFill" ${fill}/><rect x="-4" y="-7" width="1.4" height="3" class="iconFill" ${fill}/><rect x="2.6" y="-7" width="1.4" height="3" class="iconFill" ${fill}/>`;
     case "bestDay":
-      return `<path d="M 0 -6 L 6 0 L 0 6 L -6 0 Z" class="iconFill"/>`;
+      return `<circle cx="0" cy="0" r="6.1" class="iconStroke" ${stroke}/><path d="M 0 -3.4 L 0 0.4 L 2.6 2.2" class="iconStroke" ${stroke}/>`;
   }
 }
 
 export function renderProfileCardSvg(p: RenderParams): string {
   const W = p.width ?? 900;
   const H = p.height ?? 260;
+  const compact = H <= 220 || W <= 640;
+  const tight = H <= 190 || W <= 520;
 
-  const padding = 18;
-  const innerX = padding;
-  const innerY = padding;
-  const innerW = W - padding * 2;
-  const innerH = H - padding * 2;
+  const padX = tight ? 14 : compact ? 18 : 22;
+  const innerX = 8;
+  const innerY = 8;
+  const innerW = W - 16;
+  const innerH = H - 16;
 
   const timeline = p.timeline ?? computeLpTimeline(p.cells);
   const headLp = timeline.at(-1)?.lp ?? TIERS[0]!.lpMin;
@@ -186,151 +188,156 @@ export function renderProfileCardSvg(p: RenderParams): string {
   const hasStatic = typeof p.staticProgress === "number";
   const animProgress = hasStatic ? clamp(p.staticProgress as number, 0, 1) : 1;
 
-  // Header block: avatar + identity (left), hex badge (right).
-  const headerH = Math.min(96, Math.max(72, Math.round(innerH * 0.42)));
-  const headerY = innerY + 16;
-
-  const avatarCx = innerX + 20 + 22;
-  const avatarCy = headerY + 22;
   const avatarInitial = (p.user.trim().charAt(0) || "?").toUpperCase();
+  const clipId = `av${p.user.replace(/[^a-zA-Z0-9]/g, "") || "user"}`;
 
-  const identityX = avatarCx + 36;
-  const nameY = headerY + 10;
-  const handleY = headerY + 30;
-  const topY = headerY + 50;
-  const promoY = headerY + 66;
+  const avatarR = tight ? 18 : compact ? 22 : 28;
+  const headerTop = tight ? 14 : compact ? 16 : 20;
+  const avatarCx = padX + avatarR + 2;
+  const avatarCy = headerTop + avatarR;
 
-  const hexR = Math.min(40, Math.max(26, Math.round(headerH * 0.46)));
-  const hexCx = innerX + innerW - hexR - 12;
-  const hexCy = headerY + hexR + 4;
-  const tierNameY = hexCy - hexR - 8;
-  const starsY = hexCy + hexR + 14;
+  const identityX = avatarCx + avatarR + (tight ? 10 : compact ? 12 : 14);
+  const nameSize = tight ? 14 : compact ? 16 : 18;
+  const nameY = headerTop + (tight ? 12 : compact ? 14 : 16);
+  const handleY = nameY + (tight ? 14 : compact ? 16 : 18);
+  const metaY = handleY + (tight ? 14 : compact ? 16 : 18);
 
-  // Bars area.
-  const barsTop = innerY + headerH + 22;
-  const barsBottom = innerY + innerH - 28;
-  const rowCount = metrics.length;
-  const rowGap = 6;
-  const rowH = Math.max(
-    14,
-    Math.floor((barsBottom - barsTop - rowGap * (rowCount - 1)) / rowCount)
+  const hexR = tight ? 18 : compact ? 24 : 32;
+  const hexCx = W - padX - hexR - (tight ? 12 : 2);
+  const hexCy = Math.max(avatarCy + (tight ? 6 : 8), innerY + hexR + (tight ? 14 : 18));
+  const tierNameY = Math.max(innerY + 12, hexCy - hexR - (tight ? 5 : 8));
+  const tierFont = tight ? 8 : compact ? 10 : 11;
+  const tierTracking = tight ? 0.35 : 1.1;
+  const tierLabelW = prog.tierLabel.length * (tierFont * 0.64 + tierTracking);
+  const tierNameX = Math.min(hexCx, W - 10 - tierLabelW / 2);
+
+  const hexLeft = hexCx - hexR;
+  const identityMax = Math.max(8, hexLeft - identityX - 10);
+  const displayName = truncate(
+    p.displayName?.trim() || p.user,
+    Math.max(8, Math.floor(identityMax / (nameSize * 0.56)))
   );
+  const handle = truncate(`@${p.user}`, Math.max(8, Math.floor(identityMax / (compact ? 6.2 : 6.8))));
 
-  const barLeft = innerX + 80;
-  const barRight = innerX + innerW - 88;
-  const barTrackW = Math.max(40, barRight - barLeft);
+  const footerY = H - 12;
+  const headerBottom = Math.max(metaY + 6, avatarCy + avatarR, hexCy + hexR);
+  const barsTop = headerBottom + (tight ? 8 : compact ? 10 : 16);
+  const barsBottom = footerY - 14;
+  const rowCount = metrics.length;
+  const rowGap = tight ? 2 : compact ? 3 : 6;
+  const available = Math.max(0, barsBottom - barsTop);
+  const rowH = Math.max(10, Math.floor((available - rowGap * (rowCount - 1)) / rowCount));
 
-  const footerY = innerY + innerH - 6;
+  const labelX = padX + (tight ? 18 : 22);
+  const scoreW = tight ? 56 : compact ? 60 : 66;
+  const valueW = tight ? 34 : compact ? 38 : 46;
+  const scoreX = Math.min(W - padX, innerX + innerW - 10);
+  const valueX = scoreX - scoreW - 4;
+  const barLeft = labelX + (tight ? 56 : compact ? 68 : 88);
+  const barRight = valueX - valueW - 8;
+  const barTrackW = Math.max(36, barRight - barLeft);
+  const barH = tight ? 6 : compact ? 7 : 8;
+  const labelSize = tight ? 10 : compact ? 11 : 13;
 
   const tierColor = prog.tierColor;
   const accent = p.theme.accent;
+  const nameColor = p.theme.id === "rift" ? "#f778ba" : p.theme.text;
+  const iconColor = p.theme.id === "mono" ? p.theme.accent : "#e3b341";
 
-  // Stars row under the hex badge. Filled = prog.stars; ring otherwise.
-  const starSize = 5;
-  const starGap = 3;
-  const starsTotalW = 4 * (starSize * 2) + 3 * starGap;
-  const starsStartX = hexCx - starsTotalW / 2 + starSize;
-  const starsSvg = Array.from({ length: 4 }, (_, i) => {
-    const cx = starsStartX + i * (starSize * 2 + starGap);
-    const filled = i < prog.stars;
-    const path = starPath(cx, starsY, starSize);
-    return `<path d="${path.slice(2)}" fill="${filled ? tierColor : "none"}" stroke="${filled ? tierColor : "rgba(255,255,255,0.35)"}" stroke-width="1.2"/>`;
-  }).join("");
+  const rawPromo =
+    prog.nextLabel === "MAX" ? "MAX" : `+${prog.lpToNext} to ${prog.nextLabel}`;
+  const topPctLabel = `Top ${prog.topPct}%`;
+  const promoX = identityX + Math.max(compact ? 52 : 64, topPctLabel.length * (compact ? 6.1 : 7.1) + 10);
+  const promoMaxChars = Math.max(3, Math.floor((hexLeft - 8 - promoX) / (compact ? 5.4 : 6.2)));
+  const promo = truncate(rawPromo, promoMaxChars);
+  const font = `font-family="Segoe UI, Arial, sans-serif"`;
 
-  // Bar rows SVG. Each row: icon glyph + label + progress track + fill + value + score/100.
   const barsSvg = metrics
     .map((m, i) => {
       const y = barsTop + i * (rowH + rowGap);
       const rowCy = y + rowH / 2;
       const fillW = roundPx((barTrackW * m.score * animProgress) / 100);
-      const animStyle = hasStatic ? "" : ` style="animation-delay:${(i * 80) / 1000}s"`;
+      const animStyle = hasStatic ? "" : ` style="animation-delay:${(i * 70) / 1000}s"`;
+      const textY = rowCy + labelSize * 0.35;
       return `
-  <g transform="translate(0, 0)" class="row row${i}">
-    <g transform="translate(${innerX + 16}, ${rowCy})" class="rowIcon">${metricIcon(m.icon)}</g>
-    <text x="${innerX + 30}" y="${rowCy + 4}" class="rowLabel">${esc(m.label)}</text>
-    <rect x="${barLeft}" y="${rowCy - 4}" width="${barTrackW}" height="8" rx="4" class="barTrack"/>
-    <rect x="${barLeft}" y="${rowCy - 4}" width="${fillW}" height="8" rx="4" class="barFill ${hasStatic ? "" : "barFillAnim"}"${animStyle}/>
-    <text x="${barRight + 10}" y="${rowCy + 4}" class="rowValue">${esc(m.value)}</text>
-    <text x="${innerX + innerW - 14}" y="${rowCy + 4}" class="rowScore" text-anchor="end"><tspan class="rowScoreNum">${m.score}</tspan> / 100</text>
+  <g class="row row${i}">
+    <g transform="translate(${padX + 8}, ${rowCy})" class="rowIcon">${metricIcon(m.icon, iconColor)}</g>
+    <text x="${labelX}" y="${textY}" class="rowLabel" fill="rgba(230,237,243,0.88)" ${font} font-size="${labelSize}" font-weight="600">${esc(m.label)}</text>
+    <rect x="${barLeft}" y="${rowCy - barH / 2}" width="${barTrackW}" height="${barH}" rx="${barH / 2}" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
+    <rect x="${barLeft}" y="${rowCy - barH / 2}" width="${fillW}" height="${barH}" rx="${barH / 2}" class="barFill ${hasStatic ? "" : "barFillAnim"}" fill="${accent}"${animStyle}/>
+    <text x="${valueX}" y="${textY}" class="rowValue" fill="${p.theme.text}" ${font} font-size="${labelSize}" font-weight="700" text-anchor="end">${esc(m.value)}</text>
+    <text x="${scoreX}" y="${textY}" class="rowScore" fill="rgba(230,237,243,0.42)" ${font} font-size="${tight ? 9 : compact ? 10 : 11}" font-weight="600" text-anchor="end"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">${m.score}</tspan> / 100</text>
   </g>`;
     })
     .join("");
 
-  const pulseAnim = hasStatic
+  const barAnim = hasStatic
     ? ""
-    : `@keyframes hexPulse { 0%,100% { filter: drop-shadow(0 0 6px ${accent}); } 50% { filter: drop-shadow(0 0 18px ${accent}); } }
-       .hexBadge { animation: hexPulse 3.6s ease-in-out infinite; transform-origin: center; }
-       @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-       .barFillAnim { transform-origin: left center; animation: barGrow 1.8s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
-       @media (prefers-reduced-motion: reduce) { .hexBadge, .barFillAnim { animation: none; } .barFillAnim { transform: none; } }`;
+    : `@keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+       .barFillAnim { transform-origin: left center; animation: barGrow 1.15s cubic-bezier(0.22, 0.9, 0.3, 1) both; }
+       @media (prefers-reduced-motion: reduce) { .barFillAnim { animation: none; transform: none; } }`;
 
   const style = `
-    :root{
-      --bg:${p.theme.bg};
-      --frame:${p.theme.frame};
-      --text:${p.theme.text};
-      --accent:${accent};
-      --glow:${p.theme.glow};
-      --tier:${tierColor};
-    }
-    .frame{ fill: var(--bg); stroke: var(--frame); stroke-width: 2; }
-    .name{ fill: var(--text); font: 800 20px/1.1 system-ui, -apple-system, Segoe UI, Roboto, Arial; letter-spacing: 0.2px; }
-    .handle{ fill: var(--accent); font: 700 12px/1.1 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    .topPct{ fill: var(--accent); font: 800 13px/1.1 system-ui, -apple-system, Segoe UI, Roboto, Arial; letter-spacing: 0.3px; }
-    .promo{ fill: rgba(255,255,255,0.55); font: 500 11px/1.1 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    .tierName{ fill: var(--tier); font: 800 12px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; letter-spacing: 1.2px; }
-    .division{ fill: var(--text); font: 800 16px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; letter-spacing: 1px; }
-    .rowLabel{ fill: rgba(255,255,255,0.82); font: 700 12px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    .iconFill{ fill: var(--accent); }
-    .iconStroke{ fill: none; stroke: var(--accent); stroke-width: 1.4; }
-    .rowValue{ fill: var(--text); font: 800 13px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; text-anchor: end; }
-    .rowScore{ fill: rgba(255,255,255,0.45); font: 600 11px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    .rowScoreNum{ fill: var(--text); font-weight: 800; }
-    .barTrack{ fill: rgba(255,255,255,0.06); }
-    .barFill{ fill: var(--accent); }
-    .avatarRing{ fill: none; stroke: var(--accent); stroke-width: 2; }
+    .frame{ fill: ${p.theme.bg}; stroke: ${p.theme.frame}; stroke-width: 1.5; }
+    .name{ fill: ${nameColor}; font: 700 ${nameSize}px/1.1 Segoe UI, Arial, sans-serif; }
+    .handle{ fill: rgba(230,237,243,0.62); font: 500 ${compact ? 11 : 12}px/1.1 Segoe UI, Arial, sans-serif; }
+    .topPct{ fill: ${accent}; font: 700 ${compact ? 11 : 12}px/1.1 Segoe UI, Arial, sans-serif; }
+    .promo{ fill: rgba(230,237,243,0.55); font: 500 ${compact ? 11 : 12}px/1.1 Segoe UI, Arial, sans-serif; }
+    .tierName{ fill: ${tierColor}; font: 800 ${tierFont}px/1 Segoe UI, Arial, sans-serif; letter-spacing: ${tierTracking}px; }
+    .division{ fill: ${tierColor}; font: 800 ${tight ? 14 : compact ? 16 : 20}px/1 Segoe UI, Arial, sans-serif; }
+    .rowLabel{ fill: rgba(230,237,243,0.88); font: 600 ${labelSize}px/1 Segoe UI, Arial, sans-serif; }
+    .iconFill{ fill: ${iconColor}; }
+    .iconStroke{ fill: none; stroke: ${iconColor}; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .rowValue{ fill: ${p.theme.text}; font: 700 ${labelSize}px/1 Segoe UI, Arial, sans-serif; text-anchor: end; }
+    .rowScore{ fill: rgba(230,237,243,0.42); font: 600 ${tight ? 9 : compact ? 10 : 11}px/1 Segoe UI, Arial, sans-serif; }
+    .rowScoreNum{ fill: #e3b341; font-weight: 800; }
+    .barTrack{ fill: rgba(56, 62, 92, 0.72); }
+    .barFill{ fill: ${accent}; }
+    .avatarRing{ fill: none; stroke: ${accent}; stroke-width: 2; }
     .avatarBg{ fill: rgba(255,255,255,0.06); }
-    .avatarLetter{ fill: var(--accent); font: 800 20px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; text-anchor: middle; }
-    .hexFill{ fill: var(--tier); fill-opacity: 0.22; stroke: var(--tier); stroke-width: 2; }
-    .hexInner{ fill: none; stroke: rgba(255,255,255,0.10); stroke-width: 1; }
-    .footer{ fill: rgba(255,255,255,0.45); font: 500 10px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    ${pulseAnim}
+    .avatarLetter{ fill: ${accent}; font: 800 ${tight ? 14 : compact ? 16 : 20}px/1 Segoe UI, Arial, sans-serif; text-anchor: middle; }
+    .hexFill{ fill: rgba(0,0,0,0.18); stroke: ${tierColor}; stroke-width: 2.4; }
+    .footer{ fill: rgba(230,237,243,0.38); font: 500 10px/1 Segoe UI, Arial, sans-serif; }
+    ${barAnim}
   `;
 
   const hexOuter = hexPath(hexCx, hexCy, hexR);
-  const hexInner = hexPath(hexCx, hexCy, hexR - 5);
-
   const title = `Profile tier card for ${p.user}`;
+  const avatarHref = p.avatarHref?.trim() || "";
+  const avatarImg = avatarHref
+    ? `<image href="${esc(avatarHref)}" x="${avatarCx - avatarR}" y="${avatarCy - avatarR}" width="${avatarR * 2}" height="${avatarR * 2}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice"/>`
+    : `<text x="${avatarCx}" y="${avatarCy + (tight ? 5 : compact ? 6 : 7)}" class="avatarLetter" fill="${accent}" ${font} font-size="${tight ? 14 : compact ? 16 : 20}" font-weight="800" text-anchor="middle">${esc(avatarInitial)}</text>`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">
   <style><![CDATA[${style}]]></style>
+  <defs>
+    <clipPath id="${clipId}"><circle cx="${avatarCx}" cy="${avatarCy}" r="${avatarR - 1}"/></clipPath>
+  </defs>
 
-  <rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" rx="16" class="frame"/>
+  <rect x="${innerX}" y="${innerY}" width="${innerW}" height="${innerH}" rx="14" class="frame" fill="${p.theme.bg}" stroke="${p.theme.frame}" stroke-width="1.5"/>
 
   <g class="avatar">
-    <circle cx="${avatarCx}" cy="${avatarCy}" r="22" class="avatarBg"/>
-    <circle cx="${avatarCx}" cy="${avatarCy}" r="22" class="avatarRing"/>
-    <text x="${avatarCx}" y="${avatarCy + 7}" class="avatarLetter">${esc(avatarInitial)}</text>
+    <circle cx="${avatarCx}" cy="${avatarCy}" r="${avatarR}" class="avatarBg" fill="rgba(255,255,255,0.06)"/>
+    ${avatarImg}
+    <circle cx="${avatarCx}" cy="${avatarCy}" r="${avatarR}" class="avatarRing" fill="none" stroke="${accent}" stroke-width="2"/>
   </g>
 
   <g class="identity">
-    <text x="${identityX}" y="${nameY + 8}" class="name">${esc(p.user)}</text>
-    <text x="${identityX}" y="${handleY + 4}" class="handle">@${esc(p.user)}</text>
-    <text x="${identityX}" y="${topY + 4}" class="topPct">Top ${prog.topPct}%</text>
-    <text x="${identityX}" y="${promoY + 4}" class="promo">+${prog.lpToNext} LP to ${esc(prog.nextLabel)}</text>
+    <text x="${identityX}" y="${nameY}" class="name" fill="${nameColor}" ${font} font-size="${nameSize}" font-weight="700">${esc(displayName)}</text>
+    <text x="${identityX}" y="${handleY}" class="handle" fill="rgba(230,237,243,0.62)" ${font} font-size="${compact ? 11 : 12}" font-weight="500">${esc(handle)}</text>
+    <text x="${identityX}" y="${metaY}" class="topPct" fill="${accent}" ${font} font-size="${compact ? 11 : 12}" font-weight="700">${esc(topPctLabel)}</text>
+    <text x="${promoX}" y="${metaY}" class="promo" fill="rgba(230,237,243,0.55)" ${font} font-size="${compact ? 11 : 12}" font-weight="500">${esc(promo)}</text>
   </g>
 
   <g class="hexBadge">
-    <text x="${hexCx}" y="${tierNameY}" class="tierName" text-anchor="middle">${esc(prog.tierLabel)}</text>
-    <path d="${hexOuter}" class="hexFill"/>
-    <path d="${hexInner}" class="hexInner"/>
-    <text x="${hexCx}" y="${hexCy + 6}" class="division" text-anchor="middle">${esc(prog.division)}</text>
-    ${starsSvg}
+    <text x="${tierNameX}" y="${tierNameY}" class="tierName" fill="${tierColor}" ${font} font-size="${tierFont}" font-weight="800" letter-spacing="${tierTracking}" text-anchor="middle">${esc(prog.tierLabel)}</text>
+    <path d="${hexOuter}" class="hexFill" fill="rgba(0,0,0,0.18)" stroke="${tierColor}" stroke-width="2.4"/>
+    <text x="${hexCx}" y="${hexCy + (tight ? 5 : compact ? 6 : 7)}" class="division" fill="${tierColor}" ${font} font-size="${tight ? 14 : compact ? 16 : 20}" font-weight="800" text-anchor="middle">${esc(prog.division)}</text>
   </g>
 
   ${barsSvg}
 
-  <text x="${innerX + 4}" y="${footerY}" class="footer">lp-climb • data: GitHub contributions • theme: ${esc(p.theme.name)}</text>
+  <text x="${W - padX}" y="${footerY}" class="footer" fill="rgba(230,237,243,0.38)" ${font} font-size="10" font-weight="500" text-anchor="end">lp-climb</text>
 </svg>`;
 }

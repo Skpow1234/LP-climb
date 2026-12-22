@@ -24,7 +24,12 @@ import {
   recordGithubFetch,
   renderMetrics
 } from "./metrics.js";
-import { fetchGithubContributionCells, isGithubContribError } from "@lp-climb/github-contrib";
+import {
+  fetchAvatarDataUri,
+  fetchGithubContributionPayload,
+  isGithubContribError
+} from "@lp-climb/github-contrib";
+import type { GithubUserProfile } from "@lp-climb/github-contrib";
 import { computeLpTimeline, computeStats } from "@lp-climb/core";
 import { getTheme, listThemes } from "@lp-climb/themes";
 import {
@@ -41,7 +46,23 @@ type ContribData = {
   cells: ContributionCell[];
   stats: ContributionStats;
   timeline: LpTimelinePoint[];
+  profile: GithubUserProfile;
 };
+
+const avatarCache = new Map<string, { href?: string | undefined; expiresAt: number }>();
+
+async function resolveAvatarHref(avatarUrl: string | null | undefined): Promise<string | undefined> {
+  if (!avatarUrl) return undefined;
+  const hit = avatarCache.get(avatarUrl);
+  if (hit && hit.expiresAt > Date.now()) return hit.href;
+  const href = await fetchAvatarDataUri(avatarUrl);
+  avatarCache.set(avatarUrl, { href, expiresAt: Date.now() + 6 * 60 * 60 * 1000 });
+  if (avatarCache.size > 2000) {
+    const first = avatarCache.keys().next().value;
+    if (first) avatarCache.delete(first);
+  }
+  return href;
+}
 
 function estimateTextBytes(value: string, key: string) {
   return Buffer.byteLength(key, "utf8") + Buffer.byteLength(value, "utf8");
@@ -468,13 +489,14 @@ async function resolveClimbers(q: {
 }
 
 async function refreshContrib(user: string): Promise<ContribFetchResult> {
-  const key = JSON.stringify({ v: 1, kind: "contrib", user });
-  const freshCells = await fetchGithubContributionCells({ user, githubToken: env.GITHUB_TOKEN });
+  const key = JSON.stringify({ v: 2, kind: "contrib", user });
+  const payload = await fetchGithubContributionPayload({ user, githubToken: env.GITHUB_TOKEN });
   recordGithubFetch("success");
   const data: ContribData = {
-    cells: freshCells,
-    stats: computeStats(freshCells),
-    timeline: computeLpTimeline(freshCells)
+    cells: payload.cells,
+    stats: computeStats(payload.cells),
+    timeline: computeLpTimeline(payload.cells),
+    profile: payload.profile
   };
   contribCache.set(
     key,
@@ -489,7 +511,7 @@ async function getContribCellsSWR(
   user: string,
   opts?: { allowStale?: boolean | undefined }
 ): Promise<ContribFetchResult> {
-  const key = JSON.stringify({ v: 1, kind: "contrib", user });
+  const key = JSON.stringify({ v: 2, kind: "contrib", user });
   const hit = contribCache.get(key);
   const allowStale = opts?.allowStale ?? true;
 
@@ -587,7 +609,7 @@ async function getContribCellsSWR(
 // Builds the shared `RenderParams` passed to every rasterizer / encoder. Owns
 // the `vs` vs `team` precedence (vs wins when both are set, matching the
 // schema-level refinement which already rejects the combination).
-function buildRenderParams(
+async function buildRenderParams(
   // `q` and `dims` come from Zod `.optional()` fields, which under the
   // project's `exactOptionalPropertyTypes: true` produce `T | undefined` rather
   // than "possibly omitted". Accept `undefined` explicitly so the call sites
@@ -618,6 +640,9 @@ function buildRenderParams(
   const style: "card" | "ladder" = q.style ?? "card";
   const forwardVs = style === "ladder" && vs;
   const forwardTeam = style === "ladder" && team.length > 0;
+  const displayName = climbers.primary.data.profile?.name || q.user;
+  const avatarHref =
+    style === "card" ? await resolveAvatarHref(climbers.primary.data.profile?.avatarUrl) : undefined;
 
   return {
     user: q.user,
@@ -626,6 +651,8 @@ function buildRenderParams(
     timeline: climbers.primary.data.timeline,
     theme,
     style,
+    displayName,
+    ...(avatarHref ? { avatarHref } : {}),
     ...(dims.width !== undefined ? { width: dims.width } : {}),
     ...(dims.height !== undefined ? { height: dims.height } : {}),
     ...(forwardVs ? { vs } : {}),
@@ -718,7 +745,7 @@ const handleRenderSvg = async (
   const climbers = await resolveClimbers(q);
 
   const cacheKey = JSON.stringify({
-    v: 2,
+    v: 3,
     route: "v1/render.svg",
     user: q.user,
     vs: climbers.vs?.user ?? null,
@@ -751,7 +778,7 @@ const handleRenderSvg = async (
     if (cached.stale) {
       refreshTextCacheInBackground(cacheKey, "v1/render.svg", policy, async () => {
         const freshClimbers = await resolveClimbers(q, { allowStale: false });
-        return renderRankedClimbSvg(buildRenderParams(q, theme, dims, freshClimbers));
+        return renderRankedClimbSvg(await buildRenderParams(q, theme, dims, freshClimbers));
       });
     }
     reply.header("Content-Type", "image/svg+xml; charset=utf-8");
@@ -765,7 +792,7 @@ const handleRenderSvg = async (
   const svg = await renderTextCoalesce(cacheKey, async () => {
     const raced = textCache.get(cacheKey);
     if (raced.hit && !raced.stale) return raced.value;
-    const out = renderRankedClimbSvg(buildRenderParams(q, theme, dims, climbers));
+    const out = renderRankedClimbSvg(await buildRenderParams(q, theme, dims, climbers));
     textCache.set(cacheKey, out, policy.ttlSeconds, policy.staleSeconds);
     return out;
   });
@@ -788,7 +815,7 @@ const handleRenderPng = async (
   const climbers = await resolveClimbers(q);
 
   const cacheKey = JSON.stringify({
-    v: 2,
+    v: 3,
     route: "v1/render.png",
     user: q.user,
     vs: climbers.vs?.user ?? null,
@@ -821,7 +848,7 @@ const handleRenderPng = async (
     if (cached.stale) {
       refreshBinaryCacheInBackground(cacheKey, "v1/render.png", policy, async () => {
         const freshClimbers = await resolveClimbers(q, { allowStale: false });
-        return renderRankedClimbPng(buildRenderParams(q, theme, dims, freshClimbers));
+        return renderRankedClimbPng(await buildRenderParams(q, theme, dims, freshClimbers));
       });
     }
     reply.header("Content-Type", "image/png");
@@ -833,7 +860,7 @@ const handleRenderPng = async (
   const png = await renderBinaryCoalesce(cacheKey, async () => {
     const raced = binaryCache.get(cacheKey);
     if (raced.hit && !raced.stale) return raced.value;
-    const out = renderRankedClimbPng(buildRenderParams(q, theme, dims, climbers));
+    const out = renderRankedClimbPng(await buildRenderParams(q, theme, dims, climbers));
     binaryCache.set(cacheKey, out, policy.ttlSeconds, policy.staleSeconds);
     return out;
   });
@@ -854,7 +881,7 @@ const handleRenderRaster = async (req: any, reply: any, format: RasterFormat) =>
   const climbers = await resolveClimbers(q);
 
   const cacheKey = JSON.stringify({
-    v: 2,
+    v: 3,
     route: `v1/render.${format}`,
     user: q.user,
     vs: climbers.vs?.user ?? null,
@@ -885,7 +912,7 @@ const handleRenderRaster = async (req: any, reply: any, format: RasterFormat) =>
     if (cached.stale) {
       refreshBinaryCacheInBackground(cacheKey, `v1/render.${format}`, policy, async () => {
         const freshClimbers = await resolveClimbers(q, { allowStale: false });
-        const params = buildRenderParams(q, theme, dims, freshClimbers);
+        const params = await buildRenderParams(q, theme, dims, freshClimbers);
         const encoderOpts = q.quality !== undefined ? { quality: q.quality } : {};
         return format === "webp"
           ? await renderRankedClimbWebp(params, encoderOpts)
@@ -901,7 +928,7 @@ const handleRenderRaster = async (req: any, reply: any, format: RasterFormat) =>
   const buf = await renderBinaryCoalesce(cacheKey, async () => {
     const raced = binaryCache.get(cacheKey);
     if (raced.hit && !raced.stale) return raced.value;
-    const params = buildRenderParams(q, theme, dims, climbers);
+    const params = await buildRenderParams(q, theme, dims, climbers);
     const encoderOpts = q.quality !== undefined ? { quality: q.quality } : {};
     const out =
       format === "webp"
@@ -925,7 +952,7 @@ const handleRenderGif = async (req: any, reply: any) => {
   const climbers = await resolveClimbers(q);
 
   const cacheKey = JSON.stringify({
-    v: 2,
+    v: 3,
     route: "v1/render.gif",
     user: q.user,
     vs: climbers.vs?.user ?? null,
@@ -955,7 +982,7 @@ const handleRenderGif = async (req: any, reply: any) => {
     if (cached.stale) {
       refreshBinaryCacheInBackground(cacheKey, "v1/render.gif", policy, async () => {
         const freshClimbers = await resolveClimbers(q, { allowStale: false });
-        return renderRankedClimbGif(buildRenderParams(q, theme, dims, freshClimbers), {
+        return renderRankedClimbGif(await buildRenderParams(q, theme, dims, freshClimbers), {
           ...(q.frames !== undefined ? { frames: q.frames } : {}),
           ...(q.fps !== undefined ? { fps: q.fps } : {})
         });
@@ -970,7 +997,7 @@ const handleRenderGif = async (req: any, reply: any) => {
   const gif = await renderBinaryCoalesce(cacheKey, async () => {
     const raced = binaryCache.get(cacheKey);
     if (raced.hit && !raced.stale) return raced.value;
-    const out = renderRankedClimbGif(buildRenderParams(q, theme, dims, climbers), {
+    const out = renderRankedClimbGif(await buildRenderParams(q, theme, dims, climbers), {
       ...(q.frames !== undefined ? { frames: q.frames } : {}),
       ...(q.fps !== undefined ? { fps: q.fps } : {})
     });

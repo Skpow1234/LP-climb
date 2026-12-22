@@ -2,8 +2,22 @@ import type { ContributionCell } from "@lp-climb/types";
 export { GithubContribError, isGithubContribError } from "./errors.js";
 import { GithubContribError } from "./errors.js";
 
+export type GithubUserProfile = {
+  login: string;
+  name: string | null;
+  avatarUrl: string | null;
+};
+
+export type GithubContributionPayload = {
+  cells: ContributionCell[];
+  profile: GithubUserProfile;
+};
+
 type GraphQLRes = {
   user: {
+    login: string;
+    name: string | null;
+    avatarUrl: string | null;
     contributionsCollection: {
       contributionCalendar: {
         weeks: {
@@ -21,7 +35,7 @@ type GraphQLRes = {
         }[];
       };
     };
-  };
+  } | null;
 };
 
 function isValidGithubLogin(login: string) {
@@ -37,10 +51,10 @@ async function safeText(res: Response) {
   return await res.text().catch(() => res.statusText);
 }
 
-export async function fetchGithubContributionCells(params: {
+export async function fetchGithubContributionPayload(params: {
   user: string;
   githubToken: string;
-}): Promise<ContributionCell[]> {
+}): Promise<GithubContributionPayload> {
   const user = params.user.trim();
   if (!isValidGithubLogin(user)) {
     throw new GithubContribError({
@@ -54,6 +68,9 @@ export async function fetchGithubContributionCells(params: {
   const query = /* GraphQL */ `
     query ($login: String!) {
       user(login: $login) {
+        login
+        name
+        avatarUrl
         contributionsCollection {
           contributionCalendar {
             weeks {
@@ -195,7 +212,16 @@ export async function fetchGithubContributionCells(params: {
     });
   }
 
-  return json.data.user.contributionsCollection.contributionCalendar.weeks.flatMap(
+  if (!json.data.user) {
+    throw new GithubContribError({
+      code: "USER_NOT_FOUND",
+      statusCode: 404,
+      message: `GitHub user not found: "${user}"`,
+      details: { user }
+    });
+  }
+
+  const cells = json.data.user.contributionsCollection.contributionCalendar.weeks.flatMap(
     ({ contributionDays }, x) =>
       contributionDays.map((d) => ({
         x,
@@ -210,5 +236,62 @@ export async function fetchGithubContributionCells(params: {
           0
       })) as ContributionCell[]
   );
+
+  return {
+    cells,
+    profile: {
+      login: json.data.user.login || user,
+      name: json.data.user.name?.trim() ? json.data.user.name.trim() : null,
+      avatarUrl: json.data.user.avatarUrl || null
+    }
+  };
+}
+
+/** @deprecated Prefer `fetchGithubContributionPayload` which also returns profile fields. */
+export async function fetchGithubContributionCells(params: {
+  user: string;
+  githubToken: string;
+}): Promise<ContributionCell[]> {
+  const payload = await fetchGithubContributionPayload(params);
+  return payload.cells;
+}
+
+const AVATAR_HOSTS = new Set(["avatars.githubusercontent.com", "github.com"]);
+const AVATAR_MAX_BYTES = 220_000;
+
+/**
+ * Download a GitHub avatar and return a `data:` URI the SVG renderer can embed.
+ * Failures return `undefined` so the card can fall back to a letter avatar.
+ */
+export async function fetchAvatarDataUri(avatarUrl: string | null | undefined): Promise<string | undefined> {
+  if (!avatarUrl) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(avatarUrl);
+  } catch {
+    return undefined;
+  }
+  if (parsed.protocol !== "https:" || !AVATAR_HOSTS.has(parsed.hostname)) return undefined;
+  parsed.searchParams.set("s", "96");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const res = await fetch(parsed.toString(), {
+      headers: { "User-Agent": "lp-climb", Accept: "image/*" },
+      signal: controller.signal,
+      redirect: "follow"
+    });
+    if (!res.ok) return undefined;
+    const ctype = (res.headers.get("content-type") || "image/png").split(";")[0]!.trim().toLowerCase();
+    if (!ctype.startsWith("image/")) return undefined;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > AVATAR_MAX_BYTES) return undefined;
+    return `data:${ctype};base64,${buf.toString("base64")}`;
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 

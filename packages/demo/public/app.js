@@ -5,7 +5,7 @@
   // a live preview of each theme's accent color. Kept inline so the demo has
   // zero build-time dependency on the themes package.
   var THEMES = [
-    { id: "rift", label: "Rift", accent: "#2AE98C" },
+    { id: "rift", label: "Rift", accent: "#3fb950" },
     { id: "assassin", label: "Assassin", accent: "#8E3BFF" },
     { id: "mage", label: "Mage", accent: "#2FE6FF" },
     { id: "tank", label: "Tank", accent: "#51D26B" },
@@ -715,11 +715,19 @@
         t.accent +
         '</small><span class="chipThumb"><img data-theme-thumb="' +
         t.id +
-        '" alt="" loading="lazy" decoding="async" /></span></span><span class="swatch" style="background:' +
+        '" src="./theme-previews/' +
+        t.id +
+        '.svg" alt="" loading="lazy" decoding="async" /></span></span><span class="swatch" style="background:' +
         t.accent +
         ";color:" +
         t.accent +
         '"></span>';
+      var thumb = btn.querySelector("img[data-theme-thumb]");
+      if (thumb) {
+        thumb.addEventListener("error", function () {
+          thumb.hidden = true;
+        });
+      }
       btn.addEventListener("click", function () {
         state.theme = t.id;
         syncThemeChips();
@@ -729,33 +737,12 @@
     });
   }
 
-  function syncThemeThumbs(apiBase, user) {
-    var u = String(user || "").trim();
-    if (!u) return;
-    var base = String(apiBase || "").trim();
-    if (!base) return;
-
+  function syncThemeThumbs() {
     var thumbs = document.querySelectorAll("img[data-theme-thumb]");
     Array.prototype.forEach.call(thumbs, function (img) {
       var themeId = img.getAttribute("data-theme-thumb") || "";
       if (!themeId) return;
-
-      // Avoid re-setting src on every update unless base/user changed.
-      var key = base + "|" + u + "|" + themeId;
-      if (img.getAttribute("data-thumb-key") === key && img.getAttribute("src")) return;
-      img.setAttribute("data-thumb-key", key);
-
-      // Small, fast render intended for a thumbnail preview.
-      var url = new URL("/v1/render.svg", base);
-      url.search = new URLSearchParams({
-        user: u,
-        style: "card",
-        preset: "badge",
-        theme: themeId,
-        width: "520",
-        height: "160"
-      }).toString();
-      img.src = url.toString();
+      if (!img.getAttribute("src")) img.src = "./theme-previews/" + themeId + ".svg";
     });
   }
 
@@ -1093,6 +1080,39 @@
         message: "`vs` can't be the same login as the primary user."
       };
     }
+    var colorKeys = [
+      "bg",
+      "frame",
+      "text",
+      "accent",
+      "glow",
+      "tier_iron",
+      "tier_bronze",
+      "tier_silver",
+      "tier_gold",
+      "tier_plat",
+      "tier_emerald",
+      "tier_diamond",
+      "tier_master",
+      "tier_grandmaster",
+      "tier_challenger"
+    ];
+    for (var i = 0; i < colorKeys.length; i++) {
+      var key = colorKeys[i];
+      var el = qs(key);
+      if (!el) continue;
+      var color = String(el.value || "").trim();
+      if (!color) continue;
+      var okColor =
+        /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(color) || /^rgba?\([^)]+\)$/.test(color);
+      if (!okColor) {
+        return {
+          ok: false,
+          field: key,
+          message: "'" + color + "' isn't a valid color. Use hex like #RRGGBB or rgb()/rgba()."
+        };
+      }
+    }
     return { ok: true };
   }
 
@@ -1230,7 +1250,7 @@
     qs("embed").textContent = urls.embedUrl;
     if (!getSnippetPanelText()) setSnippetPanel("Image URL", urls.embedUrl);
     setUrlPanels(urls.previewFetchUrl, urls.exportUrl, urls.metaUrl);
-    syncThemeThumbs(form.apiBase, form.user);
+    syncThemeThumbs();
 
     syncDemoPageUrl({ immediate: true });
   }

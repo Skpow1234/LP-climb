@@ -29,6 +29,17 @@ const server = createServer(async (req, res) => {
     if (!req.url) return send(res, 400, { "Content-Type": "text/plain" }, "bad request");
     const url = new URL(req.url, `http://${req.headers.host ?? "localhost"}`);
 
+    // Local `npm run demo` has no generated config.js. Serve one from API_BASE
+    // so the page talks to the intended API instead of silently falling back.
+    if (url.pathname === "/config.js") {
+      return send(
+        res,
+        200,
+        { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" },
+        `window.LP_CLIMB_DEMO = ${JSON.stringify({ apiBase: API_BASE })};\n`
+      );
+    }
+
     // Proxy to API to avoid CORS (demo runs on different port).
     // We target the versioned `/v1/*` routes; the unversioned legacy paths
     // (`/render.svg`, `/meta.json`) carry a `Sunset: 2026-12-31` header and

@@ -70,7 +70,9 @@ describe("createMemoryCache", () => {
   it("can evict by estimated byte size, not just entry count", () => {
     const c = createMemoryCache<string>({
       maxEntries: 10,
-      maxSize: 10,
+      // Each 5-char value costs 5 + 32 metadata bytes. Two entries fit in 80;
+      // a third forces the oldest key out.
+      maxSize: 80,
       sizeCalculation: (value) => value.length
     });
     c.set("a", "12345", 60, 60);

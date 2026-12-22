@@ -7,7 +7,7 @@
 ![types](https://img.shields.io/badge/types-typescript-blue?style=flat-square)
 ![code style](https://img.shields.io/badge/code_style-prettier-ff69b4.svg?style=flat-square)
 
-League-inspired **Ranked Climb** visualizations powered by your **GitHub contribution data** — rendered as a tier card or as an animated horizontal ladder, in SVG / PNG / WebP / AVIF / GIF.
+League-inspired **Ranked Climb** visualizations powered by your **GitHub contribution data** — rendered as a GitHub-tier style profile card or as an animated horizontal ladder, in SVG / PNG / WebP / AVIF / GIF.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/theme-previews/assassin.svg" />
@@ -45,7 +45,7 @@ League-inspired **Ranked Climb** visualizations powered by your **GitHub contrib
   - **Preview**: live image preview (cache-busted so it won’t “stick” on old errors)
   - **URL**: the exact preview/export/meta URLs being generated
   - **Metadata**: response headers like `X-Cache` and `X-Request-Id`
-- Theme cards now include **live thumbnail previews** (small `render.svg` calls per theme) to make picking a visual style faster.
+- Theme cards include **style previews** so picking a visual look is faster.
 
 ## Quick start — pick a path
 

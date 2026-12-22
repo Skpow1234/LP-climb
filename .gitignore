@@ -5,7 +5,8 @@ dist/
 bun.lockb
 .github/workflows/*.log
 .env
-.env.*
+.env.local
+.env.*.local
 
 # logs
 npm-debug.log*
@@ -19,4 +20,3 @@ Thumbs.db
 
 cursorrules
 docs/design.md
-docs/
