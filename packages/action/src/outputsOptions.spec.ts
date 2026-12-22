@@ -18,7 +18,7 @@ describe("parseEntry", () => {
   it("parses width/height as clamped ints", () => {
     const r = parseEntry("dist/lp.svg?theme=rift&width=99999&height=20");
     expect(r?.width).toBe(2000); // clamped to upper bound
-    expect(r?.height).toBe(180); // clamped to lower bound
+    expect(r?.height).toBe(180); // clamped to lower bound for card/ladder
   });
 
   it("silently drops non-numeric dims (would have cast to NaN otherwise)", () => {
@@ -29,7 +29,18 @@ describe("parseEntry", () => {
   it("parses style only when it's one of card|ladder", () => {
     expect(parseEntry("dist/lp.svg?style=card")?.style).toBe("card");
     expect(parseEntry("dist/lp.svg?style=ladder")?.style).toBe("ladder");
+    expect(parseEntry("dist/lp.svg?style=badge")?.style).toBe("badge");
     expect(parseEntry("dist/lp.svg?style=wheel")?.style).toBeUndefined();
+  });
+
+  it("resolves named presets, including the compact badge size", () => {
+    const readme = parseEntry("dist/lp.svg?preset=readme");
+    expect(readme?.width).toBe(900);
+    expect(readme?.height).toBe(260);
+    const badge = parseEntry("dist/lp.svg?preset=badge");
+    expect(badge?.style).toBe("badge");
+    expect(badge?.width).toBe(320);
+    expect(badge?.height).toBe(64);
   });
 
   it("parses team into a trimmed, de-duped-ish list capped at 5", () => {

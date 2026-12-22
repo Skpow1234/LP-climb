@@ -8,8 +8,12 @@ import { Resvg } from "@resvg/resvg-js";
 import gifenc from "gifenc";
 import sharp from "sharp";
 import { renderProfileCardSvg } from "./card.js";
+import { renderBadgeSvg } from "./badge.js";
+import { resvgFontOptions } from "./fonts.js";
 
 export { renderProfileCardSvg } from "./card.js";
+export { renderBadgeSvg } from "./badge.js";
+export { FONT_FAMILY, FONT_STACK } from "./fonts.js";
 
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 
@@ -27,8 +31,9 @@ export type TeamMember = {
  *   bars. Renders the primary user only (ignores `vs` / `team`).
  * - `"ladder"`: original horizontal ladder climb. Supports `vs` and `team`
  *   modes. Kept for backwards compatibility and snapshot-test stability.
+ * - `"badge"`: compact README badge with tier, division, and LP.
  */
-export type RenderStyle = "card" | "ladder";
+export type RenderStyle = "card" | "ladder" | "badge";
 
 export type RenderParams = {
   user: string;
@@ -134,6 +139,7 @@ function formatWeekday(weekday: number) {
 export function renderRankedClimbSvg(p: RenderParams): string {
   const style: RenderStyle = p.style ?? "card";
   if (style === "ladder") return renderLadderSvg(p);
+  if (style === "badge") return renderBadgeSvg(p);
   return renderProfileCardSvg(p);
 }
 
@@ -239,7 +245,7 @@ export function renderLadderSvg(p: RenderParams): string {
         <line x1="${ladderX0}" y1="${y}" x2="${ladderX1}" y2="${y}" stroke="${color}" stroke-opacity="0.35" stroke-width="2"/>
         ${
           showLabel
-            ? `<text x="${ladderX0 - 12}" y="${y}" text-anchor="end" dominant-baseline="middle" class="tierLabel" fill="${p.theme.text}" fill-opacity="0.55" font-family="Segoe UI, Arial, sans-serif" font-size="${tierFont}" font-weight="700" letter-spacing="0.6">${esc(tier.label)}</text>`
+            ? `<text x="${ladderX0 - 12}" y="${y}" text-anchor="end" dominant-baseline="middle" class="tierLabel" fill="${p.theme.text}" fill-opacity="0.55" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="${tierFont}" font-weight="700" letter-spacing="0.6">${esc(tier.label)}</text>`
             : ""
         }
       </g>
@@ -267,15 +273,15 @@ export function renderLadderSvg(p: RenderParams): string {
     return line.length > maxChars ? `${line.slice(0, maxChars - 1)}…` : line;
   })();
 
-  const font = `font-family="Segoe UI, Arial, sans-serif"`;
+  const font = `font-family="Inter, Segoe UI, Arial, sans-serif"`;
   const style = `
     .frame{ fill: ${p.theme.bg}; stroke: ${p.theme.frame}; stroke-width: 1.5; }
-    .title{ fill: ${p.theme.text}; font: 700 ${compact ? 14 : 16}px/1.2 Segoe UI, Arial, sans-serif; letter-spacing: 0.2px; }
-    .sub{ fill: ${p.theme.text}; fill-opacity: 0.72; font: 500 ${compact ? 10 : 12}px/1.2 Segoe UI, Arial, sans-serif; }
-    .tierLabel{ fill: ${p.theme.text}; fill-opacity: 0.55; font: 700 ${tierFont}px/1 Segoe UI, Arial, sans-serif; letter-spacing: 0.6px; }
+    .title{ fill: ${p.theme.text}; font: 700 ${compact ? 14 : 16}px/1.2 Inter, Segoe UI, Arial, sans-serif; letter-spacing: 0.2px; }
+    .sub{ fill: ${p.theme.text}; fill-opacity: 0.72; font: 500 ${compact ? 10 : 12}px/1.2 Inter, Segoe UI, Arial, sans-serif; }
+    .tierLabel{ fill: ${p.theme.text}; fill-opacity: 0.55; font: 700 ${tierFont}px/1 Inter, Segoe UI, Arial, sans-serif; letter-spacing: 0.6px; }
     .lpBox{ fill: rgba(255,255,255,0.04); stroke: ${p.theme.frame}; stroke-width: 1; }
-    .lpText{ fill: ${p.theme.text}; font: 800 ${compact ? 13 : 14}px/1 Segoe UI, Arial, sans-serif; }
-    .lpSmall{ fill: ${p.theme.text}; fill-opacity: 0.65; font: 600 11px/1 Segoe UI, Arial, sans-serif; }
+    .lpText{ fill: ${p.theme.text}; font: 800 ${compact ? 13 : 14}px/1 Inter, Segoe UI, Arial, sans-serif; }
+    .lpSmall{ fill: ${p.theme.text}; fill-opacity: 0.65; font: 600 11px/1 Inter, Segoe UI, Arial, sans-serif; }
     .ladderRail{ stroke: ${p.theme.frame}; stroke-width: 8; stroke-linecap: round; }
     .ladderInner{ stroke: ${p.theme.text}; stroke-opacity: 0.12; stroke-width: 2; stroke-linecap: round; }
     .markerCore{ fill: ${p.theme.accent}; }
@@ -430,10 +436,7 @@ ${teamBadgesSvg ? `  ${teamBadgesSvg}\n` : ""}${teamMarkersSvg ? `  ${teamMarker
 </svg>`;
 }
 
-const RESVG_FONT = {
-  loadSystemFonts: true,
-  defaultFontFamily: "Segoe UI"
-} as const;
+const RESVG_FONT = resvgFontOptions();
 
 export function renderRankedClimbPng(p: RenderParams): Buffer {
   const svg = renderRankedClimbSvg(p);
@@ -498,8 +501,8 @@ export async function renderRankedClimbAvif(
  * should cache aggressively and keep `frames`/`fps`/`width`/`height` small.
  */
 export function renderRankedClimbGif(p: RenderParams, opts: RenderGifOptions = {}): Buffer {
-  const frames = clamp(Math.round(opts.frames ?? 24), 6, 60);
-  const fps = clamp(Math.round(opts.fps ?? 12), 4, 30);
+  const frames = clamp(Math.round(opts.frames ?? 12), 6, 60);
+  const fps = clamp(Math.round(opts.fps ?? 8), 4, 30);
   const delayMs = Math.round(1000 / fps);
 
   const gif = GIFEncoder();

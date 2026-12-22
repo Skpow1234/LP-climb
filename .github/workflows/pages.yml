@@ -1,7 +1,9 @@
 name: pages
 
 on:
-  push:
+  workflow_run:
+    workflows: ["ci"]
+    types: [completed]
     branches: ["main"]
   workflow_dispatch: {}
 
@@ -16,20 +18,22 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          cache: "npm"
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Install (workspaces)
-        run: npm install --workspaces --include-workspace-root
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.5.0"
+
+      - name: Install
+        run: bun install --frozen-lockfile
 
       - name: Debug LP_CLIMB_API_BASE
         run: |
@@ -38,11 +42,22 @@ jobs:
         env:
           LP_CLIMB_API_BASE: ${{ vars.LP_CLIMB_API_BASE }}
 
+      - name: Build packages needed for theme previews
+        run: |
+          set -euo pipefail
+          bun --cwd packages/types run build
+          bun --cwd packages/core run build
+          bun --cwd packages/themes run build
+          bun --cwd packages/svg-creator run build
+
+      - name: Regenerate theme previews
+        run: bun run theme-previews
+
       - name: Build demo (static)
-        run: npm --workspace packages/demo run build:pages
+        run: bun --cwd packages/demo run build:pages
         env:
           # Set this in repo settings -> Variables -> Actions (recommended).
-          # Example: https://lp-climb-api.yourdomain.com
+          # Example: https://lp-climb.onrender.com
           LP_CLIMB_API_BASE: ${{ vars.LP_CLIMB_API_BASE }}
 
       - uses: actions/configure-pages@v5
@@ -53,4 +68,3 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
-

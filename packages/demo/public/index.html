@@ -85,10 +85,22 @@
         align-items: start;
       }
       @media (max-width: 920px) {
-        .wrap { grid-template-columns: 1fr; }
+        .wrap { grid-template-columns: 1fr; padding: 16px 12px 48px; }
         .topbar { align-items: flex-start; flex-direction: column; }
         .brand small { display: none; }
+        .row, .actions, .copyAsGrid, .exampleGrid { grid-template-columns: 1fr; }
+        .card { padding: 16px; }
+        .userQuickWrap { display: none; }
+        .scoreCopy { font-size: 13px; }
+        button.primary, .copyAsBtn, .exampleBtn, .pill { min-height: 44px; }
       }
+      .scoreCopy {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      details.advancedBlock { margin-top: 8px; }
       .card {
         background: var(--panel);
         border: 1px solid var(--panel-border);
@@ -216,8 +228,11 @@
       }
       .chips {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: 1fr 1fr;
         gap: 8px;
+      }
+      @media (max-width: 920px) {
+        .chips { grid-template-columns: 1fr; }
       }
       .chip {
         display: flex;
@@ -254,7 +269,7 @@
       }
       .chipThumb {
         width: 100%;
-        height: 68px;
+        height: 104px;
         border: 1px solid var(--panel-border);
         background: #0d1117;
         overflow: hidden;
@@ -801,10 +816,10 @@
     <div class="wrap">
       <aside class="card cardInput">
         <h1>Generate your card</h1>
-        <p class="muted cardLead">Pick a GitHub login, tune the look, then copy an embed-ready URL or snippet.</p>
+        <p class="muted cardLead">Enter a GitHub login, pick a theme, then copy an SVG README snippet.</p>
 
         <section class="panelSection" aria-labelledby="panelSecSubject">
-          <h2 id="panelSecSubject" class="panelSectionTitle">Profile &amp; mode</h2>
+          <h2 id="panelSecSubject" class="panelSectionTitle">Username</h2>
           <div class="row">
             <div>
               <label for="user">GitHub user</label>
@@ -817,7 +832,7 @@
                 <option value="octocat"></option>
               </datalist>
             </div>
-            <div>
+            <div class="userQuickWrap">
               <label for="userQuick">Try a user</label>
               <select id="userQuick">
                 <option value="" selected>—</option>
@@ -830,44 +845,13 @@
             </div>
           </div>
 
-          <label>Style</label>
-          <div class="pills" role="tablist" aria-label="Visualization style">
-            <button type="button" class="pill" data-style="card" aria-pressed="true">Card</button>
-            <button type="button" class="pill" data-style="ladder" aria-pressed="false">Ladder</button>
-          </div>
-
-          <div id="ladderOnlyBlock" class="fieldGroup" hidden>
-            <label for="vs">Opponent</label>
-            <input id="vs" placeholder="torvalds" autocomplete="off" spellcheck="false" />
-
-            <label for="team">Team</label>
-            <input
-              id="team"
-              placeholder="torvalds,gaearon,sindresorhus"
-              autocomplete="off"
-              spellcheck="false"
-            />
-          </div>
-
-          <div class="controlLabel" id="examplesLabel">Examples</div>
-          <div class="exampleGrid" role="group" aria-labelledby="examplesLabel">
-            <button type="button" class="exampleBtn" data-example="profile">
-              Profile card
-              <small>Card · compact · export SVG</small>
-            </button>
-            <button type="button" class="exampleBtn" data-example="ladder-1v1">
-              1v1 ladder
-              <small>Ladder · vs torvalds · export WebP</small>
-            </button>
-            <button type="button" class="exampleBtn" data-example="team-banner">
-              Team banner
-              <small>Ladder · team · banner · export PNG</small>
-            </button>
-            <button type="button" class="exampleBtn" data-example="gif">
-              Animated GIF
-              <small>Ladder · GIF export · frames + fps</small>
-            </button>
-          </div>
+          <p class="scoreCopy">
+            Scores are LP Climb metrics, not GitHub’s public contribution graph rank.
+            <strong>Commits</strong> is the contribution total, <strong>Streak</strong> is the current consecutive-day run,
+            <strong>Best</strong> is the longest streak, <strong>30d</strong> is the last 30 days, and
+            <strong>Best day</strong> is the single highest day. LP starts at 800 and moves with daily activity.
+            <strong>Top %</strong> is derived from that LP scale (0–3999), not a GitHub-wide percentile.
+          </p>
         </section>
 
         <section class="panelSection" aria-labelledby="panelSecTheme">
@@ -897,168 +881,14 @@
               <input id="accent" placeholder="#3fb950" autocomplete="off" spellcheck="false" />
             </div>
           </div>
-          <div class="row">
-            <div>
-              <label for="glow">Glow</label>
-              <input id="glow" placeholder="rgba(63,185,80,0.35)" autocomplete="off" spellcheck="false" />
-            </div>
-            <div></div>
-          </div>
-
-          <div class="controlLabel" style="margin-top: 14px">Tier colors</div>
-          <div class="row">
-            <div>
-              <label for="tier_iron">Iron</label>
-              <input id="tier_iron" placeholder="#6b7280" autocomplete="off" spellcheck="false" />
-            </div>
-            <div>
-              <label for="tier_bronze">Bronze</label>
-              <input id="tier_bronze" placeholder="#b45309" autocomplete="off" spellcheck="false" />
-            </div>
-          </div>
-          <div class="row">
-            <div>
-              <label for="tier_silver">Silver</label>
-              <input id="tier_silver" placeholder="#94a3b8" autocomplete="off" spellcheck="false" />
-            </div>
-            <div>
-              <label for="tier_gold">Gold</label>
-              <input id="tier_gold" placeholder="#f59e0b" autocomplete="off" spellcheck="false" />
-            </div>
-          </div>
-          <div class="row">
-            <div>
-              <label for="tier_plat">Platinum</label>
-              <input id="tier_plat" placeholder="#34d399" autocomplete="off" spellcheck="false" />
-            </div>
-            <div>
-              <label for="tier_emerald">Emerald</label>
-              <input id="tier_emerald" placeholder="#10b981" autocomplete="off" spellcheck="false" />
-            </div>
-          </div>
-          <div class="row">
-            <div>
-              <label for="tier_diamond">Diamond</label>
-              <input id="tier_diamond" placeholder="#60a5fa" autocomplete="off" spellcheck="false" />
-            </div>
-            <div>
-              <label for="tier_master">Master</label>
-              <input id="tier_master" placeholder="#a78bfa" autocomplete="off" spellcheck="false" />
-            </div>
-          </div>
-          <div class="row">
-            <div>
-              <label for="tier_grandmaster">Grandmaster</label>
-              <input id="tier_grandmaster" placeholder="#fb7185" autocomplete="off" spellcheck="false" />
-            </div>
-            <div>
-              <label for="tier_challenger">Challenger</label>
-              <input id="tier_challenger" placeholder="#fbbf24" autocomplete="off" spellcheck="false" />
-            </div>
-          </div>
           </details>
         </section>
 
-        <section class="panelSection" aria-labelledby="panelSecFormats">
-          <h2 id="panelSecFormats" class="panelSectionTitle">Formats &amp; encoding</h2>
-          <div id="outputFormatsBlock" class="fieldGroup">
-            <div class="row">
-              <div>
-                <label for="previewFormat">Preview format</label>
-                <select id="previewFormat">
-                  <option value="svg" selected>SVG</option>
-                  <option value="png">PNG</option>
-                  <option value="webp">WebP</option>
-                  <option value="avif">AVIF</option>
-                  <option value="gif">GIF</option>
-                </select>
-              </div>
-              <div>
-                <label for="exportFormat">Embed / export format</label>
-                <select id="exportFormat">
-                  <option value="svg" selected>SVG</option>
-                  <option value="png">PNG</option>
-                  <option value="webp">WebP</option>
-                  <option value="avif">AVIF</option>
-                  <option value="gif">GIF</option>
-                </select>
-              </div>
-            </div>
-            <p id="hintRasterDims" class="fieldHint" hidden>
-              Raster formats (PNG, WebP, AVIF, GIF) are generated from the SVG — cost grows with
-              <strong>width × height</strong>. Very wide presets
-              (for example Banner) produce larger files and slower responses.
-            </p>
-          </div>
-
-          <div id="exportQualityRow" class="row fieldGroup" hidden>
-            <div>
-              <label for="quality">Quality (export WebP / AVIF)</label>
-              <input id="quality" type="number" value="" min="1" max="100" placeholder="1–100" />
-            </div>
-            <div></div>
-          </div>
-          <p id="hintAvifEncode" class="fieldHint" hidden>
-            AVIF is the smallest raster option for many images, but it is slower to encode than WebP or PNG.
-            First requests can take noticeably longer; caches make repeats fast. Smaller dimensions help a lot.
-          </p>
-          <p id="hintWebpQuality" class="fieldHint" hidden>
-            WebP defaults around quality 80–85 are usually plenty for README-style embeds — higher values mean
-            larger files with diminishing visual return.
-          </p>
-
-          <div id="gifTimingRow" class="row fieldGroup" hidden>
-            <div>
-              <label for="frames">Frames (GIF)</label>
-              <input id="frames" type="number" value="" min="6" max="60" placeholder="6–60" />
-            </div>
-            <div>
-              <label for="fps">FPS (GIF)</label>
-              <input id="fps" type="number" value="" min="4" max="30" placeholder="4–30" />
-            </div>
-          </div>
-          <p id="hintGifCost" class="fieldHint" hidden>
-            GIF is the slowest and heaviest option: each frame is a full SVG → raster pass. Prefer
-            <strong>smaller width/height</strong>, fewer frames, or
-            lower FPS when you can; use SVG or WebP for static previews when possible.
-          </p>
-        </section>
-
-        <section class="panelSection" aria-labelledby="panelSecSize">
-          <h2 id="panelSecSize" class="panelSectionTitle">Dimensions</h2>
-          <label for="preset">Preset</label>
-          <select id="preset">
-            <option value="readme" selected>README</option>
-            <option value="readme-wide">README (wide)</option>
-            <option value="readme-compact">README (compact)</option>
-            <option value="profile">Profile card</option>
-            <option value="banner">Banner</option>
-            <option value="badge">Badge</option>
-          </select>
-
-          <div class="row">
-            <div>
-              <label for="width">Width</label>
-              <input id="width" type="number" value="900" min="500" max="2000" />
-            </div>
-            <div>
-              <label for="height">Height</label>
-              <input id="height" type="number" value="260" min="180" max="900" />
-            </div>
-          </div>
-        </section>
-
         <section class="panelSection panelSectionExport" aria-labelledby="panelSecShare">
-          <h2 id="panelSecShare" class="panelSectionTitle">Generate &amp; share</h2>
-          <button id="renderBtn" class="primary">Render card</button>
+          <h2 id="panelSecShare" class="panelSectionTitle">Copy README snippet</h2>
+          <button id="copyReadmeBtn" class="primary" type="button">Copy README snippet</button>
+          <button id="renderBtn" type="button" class="copyAsBtn" style="width:100%;margin-top:8px;">Render card</button>
 
-          <div class="actions">
-            <a id="openSvg" href="#" target="_blank" rel="noreferrer">Open export</a>
-            <a id="openPreview" href="#" target="_blank" rel="noreferrer">Open preview</a>
-            <a id="openMeta" href="#" target="_blank" rel="noreferrer">Open meta.json</a>
-          </div>
-
-          <div class="controlLabel">Embed URL</div>
           <div class="embedBox">
             <pre id="embed"></pre>
             <button id="copyBtn" class="copyBtn" type="button" title="Copy URL">Copy</button>
@@ -1066,9 +896,9 @@
 
           <div class="controlLabel" id="copyAsLabel">Copy as</div>
           <div class="copyAsGrid" role="group" aria-labelledby="copyAsLabel">
-            <button type="button" class="copyAsBtn" id="copyAsImageUrl">Image URL</button>
             <button type="button" class="copyAsBtn" id="copyAsMarkdown">Markdown img</button>
-            <button type="button" class="copyAsBtn" id="copyAsPicture">Picture</button>
+            <button type="button" class="copyAsBtn" id="copyAsPicture">Dark / light</button>
+            <button type="button" class="copyAsBtn" id="copyAsImageUrl">Image URL</button>
             <button type="button" class="copyAsBtn" id="copyAsMetaJson">Meta JSON URL</button>
           </div>
 
@@ -1080,6 +910,110 @@
             <pre id="snippetPre" class="snippetPre"></pre>
           </div>
         </section>
+
+        <details class="panelSection advancedBlock" id="advancedBlock">
+          <summary class="panelSummary">Advanced</summary>
+
+          <label>Style</label>
+          <div class="pills" role="tablist" aria-label="Visualization style">
+            <button type="button" class="pill" data-style="card" aria-pressed="true">Card</button>
+            <button type="button" class="pill" data-style="badge" aria-pressed="false">Badge</button>
+            <button type="button" class="pill" data-style="ladder" aria-pressed="false">Ladder</button>
+          </div>
+
+          <div id="ladderOnlyBlock" class="fieldGroup" hidden>
+            <label for="vs">Opponent</label>
+            <input id="vs" placeholder="torvalds" autocomplete="off" spellcheck="false" />
+            <label for="team">Team</label>
+            <input id="team" placeholder="torvalds,gaearon,sindresorhus" autocomplete="off" spellcheck="false" />
+          </div>
+
+          <div class="controlLabel" id="examplesLabel">Examples</div>
+          <div class="exampleGrid" role="group" aria-labelledby="examplesLabel">
+            <button type="button" class="exampleBtn" data-example="profile">Profile card<small>Card · compact · SVG</small></button>
+            <button type="button" class="exampleBtn" data-example="badge">Badge<small>Tier · division · LP</small></button>
+            <button type="button" class="exampleBtn" data-example="ladder-1v1">1v1 ladder<small>Ladder · vs torvalds</small></button>
+            <button type="button" class="exampleBtn" data-example="team-banner">Team banner<small>Ladder · team · banner</small></button>
+          </div>
+
+          <h2 class="panelSectionTitle">Formats &amp; encoding</h2>
+          <div id="outputFormatsBlock" class="fieldGroup">
+            <label for="exportFormat">Format</label>
+            <select id="exportFormat">
+              <option value="svg" selected>SVG</option>
+              <option value="png">PNG</option>
+              <option value="webp">WebP</option>
+            </select>
+            <select id="previewFormat" hidden>
+              <option value="svg" selected>SVG</option>
+              <option value="png">PNG</option>
+              <option value="webp">WebP</option>
+              <option value="avif">AVIF</option>
+              <option value="gif">GIF</option>
+            </select>
+            <label style="display:flex;gap:8px;align-items:center;margin-top:10px;">
+              <input id="rasterPreview" type="checkbox" />
+              Preview raster (PNG) before copy
+            </label>
+            <p id="hintRasterDims" class="fieldHint" hidden>
+              Raster formats are generated from the SVG. Cost grows with width × height.
+            </p>
+          </div>
+
+          <details class="fieldGroup">
+            <summary class="panelSummary">Heavy raster (AVIF / GIF)</summary>
+            <div class="row">
+              <button type="button" class="copyAsBtn" id="useAvifBtn">Use AVIF</button>
+              <button type="button" class="copyAsBtn" id="useGifBtn">Use GIF</button>
+            </div>
+            <div id="exportQualityRow" class="row fieldGroup" hidden>
+              <div>
+                <label for="quality">Quality (WebP / AVIF)</label>
+                <input id="quality" type="number" value="" min="1" max="100" placeholder="1–100" />
+              </div>
+            </div>
+            <p id="hintAvifEncode" class="fieldHint" hidden>AVIF is slower to encode than WebP or PNG.</p>
+            <p id="hintWebpQuality" class="fieldHint" hidden>WebP quality 80–85 is usually enough for README embeds.</p>
+            <div id="gifTimingRow" class="row fieldGroup" hidden>
+              <div>
+                <label for="frames">Frames (GIF)</label>
+                <input id="frames" type="number" value="" min="6" max="60" placeholder="6–60" />
+              </div>
+              <div>
+                <label for="fps">FPS (GIF)</label>
+                <input id="fps" type="number" value="" min="4" max="30" placeholder="4–30" />
+              </div>
+            </div>
+            <p id="hintGifCost" class="fieldHint" hidden>GIF is the slowest option. Prefer SVG for READMEs.</p>
+          </details>
+
+          <h2 class="panelSectionTitle">Dimensions</h2>
+          <label for="preset">Preset</label>
+          <select id="preset">
+            <option value="readme" selected>README</option>
+            <option value="readme-wide">README (wide)</option>
+            <option value="readme-compact">README (compact)</option>
+            <option value="profile">Profile card</option>
+            <option value="banner">Banner</option>
+            <option value="badge">Badge</option>
+          </select>
+          <div class="row">
+            <div>
+              <label for="width">Width</label>
+              <input id="width" type="number" value="900" min="200" max="2000" />
+            </div>
+            <div>
+              <label for="height">Height</label>
+              <input id="height" type="number" value="260" min="40" max="900" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <a id="openSvg" href="#" target="_blank" rel="noreferrer">Open export</a>
+            <a id="openPreview" href="#" target="_blank" rel="noreferrer">Open preview</a>
+            <a id="openMeta" href="#" target="_blank" rel="noreferrer">Open meta.json</a>
+          </div>
+        </details>
       </aside>
 
       <section class="card cardPreview">

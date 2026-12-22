@@ -51,7 +51,35 @@ async function setupDom(opts?: {
     "x-request-id": opts?.reqId ?? "req_test_123"
   };
 
-  (window as any).fetch = vi.fn(async () => {
+  (window as any).fetch = vi.fn(async (input: any) => {
+    const url = String(input || "");
+    if (url.includes("/v1/themes.json")) {
+      return new window.Response(
+        JSON.stringify({
+          themes: [
+            { id: "rift", name: "Rift", accent: "#3fb950" },
+            { id: "assassin", name: "Assassin", accent: "#8E3BFF" },
+            { id: "mage", name: "Mage", accent: "#2FE6FF" },
+            { id: "tank", name: "Tank", accent: "#51D26B" },
+            { id: "support", name: "Support", accent: "#6CE1FF" },
+            { id: "marksman", name: "Marksman", accent: "#FFB74A" },
+            { id: "mono", name: "Mono", accent: "#FFFFFF" }
+          ]
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    }
+    if (url.includes("/v1/presets.json")) {
+      return new window.Response(
+        JSON.stringify({
+          presets: [
+            { id: "readme", label: "README", width: 900, height: 260 },
+            { id: "badge", label: "Badge", width: 320, height: 64 }
+          ]
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    }
     return new window.Response(ok ? svgText : JSON.stringify({ error: "bad_request", message: "nope" }), {
       status,
       headers
@@ -69,7 +97,7 @@ async function setupDom(opts?: {
   return { dom, window, clipboardWrites };
 }
 
-async function waitFor(cond: () => boolean, ms = 500) {
+async function waitFor(cond: () => boolean, ms = 1500) {
   const start = Date.now();
   while (Date.now() - start < ms) {
     if (cond()) return;
@@ -122,7 +150,8 @@ describe("demo UI", () => {
     renderBtn.click();
     await waitFor(() => String(window.document.getElementById("previewMeta")?.textContent || "").includes("No request sent"));
 
-    expect(fetchMock).toHaveBeenCalledTimes(0);
+    const renderCalls = fetchMock.mock.calls.filter((call) => String(call[0] || "").includes("/v1/render."));
+    expect(renderCalls).toHaveLength(0);
 
     const meta = String(window.document.getElementById("previewMeta")?.textContent || "");
     expect(meta).toContain("No request sent");
@@ -132,24 +161,19 @@ describe("demo UI", () => {
     const { window, clipboardWrites } = await setupDom();
 
     await waitFor(() => String(window.document.getElementById("embed")?.textContent || "").includes("/v1/render."));
-    // Ensure export format is webp so picture snippet includes <picture>.
-    const exportSel = window.document.getElementById("exportFormat") as HTMLSelectElement;
-    exportSel.value = "webp";
-    exportSel.dispatchEvent(new window.Event("change", { bubbles: true }));
-    await waitFor(() => String(window.document.getElementById("embed")?.textContent || "").includes("/v1/render.webp"));
-
     const mdBtn = window.document.getElementById("copyAsMarkdown") as HTMLButtonElement;
     mdBtn.click();
     await waitFor(() => clipboardWrites.length > 0);
-    expect(clipboardWrites.at(-1) || "").toMatch(/^!\[.*\]\(.*\/v1\/render\./);
+    expect(clipboardWrites.at(-1) || "").toMatch(/^!\[.*\]\(.*\/v1\/render\.svg/);
 
     const picBtn = window.document.getElementById("copyAsPicture") as HTMLButtonElement;
     picBtn.click();
     await waitFor(() => (clipboardWrites.at(-1) || "").includes("<picture>"));
     const last = clipboardWrites.at(-1) || "";
     expect(last).toContain("<picture>");
-    expect(last).toContain('type="image/avif"');
-    expect(last).toContain('type="image/webp"');
+    expect(last).toContain("prefers-color-scheme: dark");
+    expect(last).toContain("theme=assassin");
+    expect(last).toContain("theme=rift");
   });
 
   it("uses local theme preview images instead of live API thumbnail renders", async () => {
@@ -159,7 +183,7 @@ describe("demo UI", () => {
     expect(thumbs).toHaveLength(7);
     for (const img of thumbs) {
       const src = img.getAttribute("src") || "";
-      expect(src).toMatch(/^\.\/theme-previews\/[a-z]+\.svg$/);
+      expect(src).toMatch(/^\.\/theme-previews\/[a-z]+\.svg(\?v=card)?$/);
       expect(src).not.toContain("/v1/render");
       expect(src).not.toContain("height=160");
     }
@@ -177,7 +201,8 @@ describe("demo UI", () => {
     const renderBtn = window.document.getElementById("renderBtn") as HTMLButtonElement;
     renderBtn.click();
     await waitFor(() => String(window.document.getElementById("errorMessage")?.textContent || "").includes("valid color"));
-    expect(fetchMock).toHaveBeenCalledTimes(0);
+    const renderCalls = fetchMock.mock.calls.filter((call) => String(call[0] || "").includes("/v1/render."));
+    expect(renderCalls).toHaveLength(0);
   });
 });
 

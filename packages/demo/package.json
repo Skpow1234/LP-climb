@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "bun --watch src/server.ts",
     "build": "tsc -p tsconfig.json",
-    "build:pages": "node scripts/build-pages.mjs",
+    "build:pages": "bun scripts/build-pages.mjs",
     "test": "vitest run",
-    "start": "node dist/server.js"
+    "start": "bun dist/server.js"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

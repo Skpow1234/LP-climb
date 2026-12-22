@@ -1,4 +1,5 @@
 import { getTheme } from "@lp-climb/themes";
+import { PRESET_IDS, resolveDims } from "@lp-climb/core";
 
 /**
  * Supported output formats. Keep this list aligned with the renderer exports
@@ -13,7 +14,8 @@ export type OutputEntry = {
   theme: ReturnType<typeof getTheme>;
   width?: number;
   height?: number;
-  style?: "card" | "ladder";
+  style?: "card" | "ladder" | "badge";
+  preset?: string;
   vs?: string;
   team?: string[];
   quality?: number;
@@ -91,12 +93,27 @@ export const parseEntry = (entry: string): OutputEntry | null => {
 
   const theme = applyThemeOverrides(getTheme(sp.get("theme")), sp);
 
-  const width = sp.has("width") ? clampInt(Number(sp.get("width")), 500, 2000) : undefined;
-  const height = sp.has("height") ? clampInt(Number(sp.get("height")), 180, 900) : undefined;
-
   const rawStyle = sp.get("style");
-  const style: "card" | "ladder" | undefined =
-    rawStyle === "card" || rawStyle === "ladder" ? rawStyle : undefined;
+  const presetRaw = sp.get("preset") || undefined;
+  const preset = presetRaw && (PRESET_IDS as string[]).includes(presetRaw) ? presetRaw : undefined;
+  const style: "card" | "ladder" | "badge" | undefined =
+    rawStyle === "card" || rawStyle === "ladder" || rawStyle === "badge"
+      ? rawStyle
+      : preset === "badge"
+        ? "badge"
+        : undefined;
+  const badge = style === "badge";
+  const width = sp.has("width")
+    ? clampInt(Number(sp.get("width")), badge ? 200 : 500, badge ? 800 : 2000)
+    : undefined;
+  const height = sp.has("height")
+    ? clampInt(Number(sp.get("height")), badge ? 40 : 180, badge ? 160 : 900)
+    : undefined;
+  const dims = resolveDims({
+    ...(preset ? { preset } : {}),
+    ...(width !== undefined ? { width } : {}),
+    ...(height !== undefined ? { height } : {})
+  });
 
   const vs = sp.get("vs") || undefined;
   const teamRaw = sp.get("team") || undefined;
@@ -116,9 +133,10 @@ export const parseEntry = (entry: string): OutputEntry | null => {
     filename,
     format: ext,
     theme,
-    ...(width !== undefined ? { width } : {}),
-    ...(height !== undefined ? { height } : {}),
+    ...(dims.width !== undefined ? { width: dims.width } : {}),
+    ...(dims.height !== undefined ? { height: dims.height } : {}),
     ...(style ? { style } : {}),
+    ...(preset ? { preset } : {}),
     ...(vs ? { vs } : {}),
     ...(team && team.length > 0 ? { team } : {}),
     ...(quality !== undefined ? { quality } : {}),

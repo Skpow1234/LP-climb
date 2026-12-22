@@ -5,7 +5,15 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   HOST: z.string().default("0.0.0.0"),
   GITHUB_TOKEN: z.string().min(1),
-  CACHE_TTL_SECONDS: z.coerce.number().int().min(10).max(86400).default(21600),
+  // When true (default), GraphQL asks for restricted contribution counts.
+  // GitHub includes private calendar days only when the token belongs to the
+  // requested user. Self-hosters who want their private calendar should use
+  // their own PAT with `read:user`.
+  GITHUB_INCLUDE_PRIVATE: z
+    .union([z.boolean(), z.string()])
+    .transform((v) => (typeof v === "string" ? v !== "false" && v !== "0" : v))
+    .default(true),
+  CACHE_TTL_SECONDS: z.coerce.number().int().min(10).max(86400).default(43200),
   CACHE_STALE_SECONDS: z.coerce.number().int().min(0).max(604800).default(86400),
   CACHE_CONTRIB_TTL_SECONDS: z.coerce.number().int().min(10).max(86400).optional(),
   CACHE_CONTRIB_STALE_SECONDS: z.coerce.number().int().min(0).max(604800).optional(),
@@ -41,7 +49,15 @@ const EnvSchema = z.object({
   // `same-origin`.
   CROSS_ORIGIN_RESOURCE_POLICY: z
     .enum(["cross-origin", "same-site", "same-origin"])
-    .default("cross-origin")
+    .default("cross-origin"),
+  // When unset, `/metrics` and `/v1/metrics` return 404 so process stats stay
+  // off the public internet. Set a bearer token to enable scraping.
+  METRICS_TOKEN: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().min(1).optional()
+  ),
+  REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(20000),
+  HEAVY_RASTER_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(20)
 }).transform((env) => ({
   ...env,
   CACHE_CONTRIB_TTL_SECONDS: env.CACHE_CONTRIB_TTL_SECONDS ?? env.CACHE_TTL_SECONDS,
@@ -50,7 +66,7 @@ const EnvSchema = z.object({
   CACHE_SVG_STALE_SECONDS: env.CACHE_SVG_STALE_SECONDS ?? env.CACHE_STALE_SECONDS,
   CACHE_META_TTL_SECONDS: env.CACHE_META_TTL_SECONDS ?? 7200,
   CACHE_META_STALE_SECONDS: env.CACHE_META_STALE_SECONDS ?? 21600,
-  CACHE_RASTER_TTL_SECONDS: env.CACHE_RASTER_TTL_SECONDS ?? 43200,
+  CACHE_RASTER_TTL_SECONDS: env.CACHE_RASTER_TTL_SECONDS ?? 86400,
   CACHE_RASTER_STALE_SECONDS: env.CACHE_RASTER_STALE_SECONDS ?? 172800,
   CACHE_GIF_TTL_SECONDS: env.CACHE_GIF_TTL_SECONDS ?? 86400,
   CACHE_GIF_STALE_SECONDS: env.CACHE_GIF_STALE_SECONDS ?? 259200,

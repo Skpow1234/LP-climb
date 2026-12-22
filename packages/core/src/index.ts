@@ -131,3 +131,11 @@ export function computeLpTimeline(cells: ContributionCell[]) {
   return out;
 }
 
+export {
+  PRESETS,
+  PRESET_IDS,
+  listPresets,
+  resolveDims
+} from "./presets.js";
+export type { Preset, PresetId } from "./presets.js";
+

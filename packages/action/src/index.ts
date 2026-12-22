@@ -25,16 +25,29 @@ import { parseOutputsOption } from "./outputsOptions.js";
 // login since GitHub treats it case-insensitively.
 const contribCache = new Map<
   string,
-  { cells: unknown[]; stats: ReturnType<typeof computeStats>; profile: GithubUserProfile }
+  {
+    cells: unknown[];
+    stats: ReturnType<typeof computeStats>;
+    profile: GithubUserProfile;
+    avatarHref?: string | undefined;
+  }
 >();
+
+const includePrivate = process.env.GITHUB_INCLUDE_PRIVATE !== "false" && process.env.GITHUB_INCLUDE_PRIVATE !== "0";
 
 const loadClimber = async (user: string, githubToken: string) => {
   const key = user.toLowerCase();
   const cached = contribCache.get(key);
   if (cached) return cached;
-  const payload = await fetchGithubContributionPayload({ user, githubToken });
+  const payload = await fetchGithubContributionPayload({ user, githubToken, includePrivate });
   const stats = computeStats(payload.cells);
-  const entry = { cells: payload.cells as unknown[], stats, profile: payload.profile };
+  const avatarHref = await fetchAvatarDataUri(payload.profile.avatarUrl);
+  const entry = {
+    cells: payload.cells as unknown[],
+    stats,
+    profile: payload.profile,
+    ...(avatarHref ? { avatarHref } : {})
+  };
   contribCache.set(key, entry);
   return entry;
 };
@@ -48,6 +61,9 @@ const renderOne = async (
   githubToken: string
 ): Promise<Buffer | string> => {
   const style = out.style ?? "card";
+  if (style !== "ladder" && (out.vs || (out.team && out.team.length > 0))) {
+    throw new Error("`vs` and `team` require style=ladder");
+  }
   const forwardVs = style === "ladder" && out.vs;
   const forwardTeam = style === "ladder" && out.team && out.team.length > 0;
 
@@ -69,7 +85,8 @@ const renderOne = async (
       )
     : undefined;
 
-  const avatarHref = style === "card" ? await fetchAvatarDataUri(baseProfile.avatarUrl) : undefined;
+  const baseCached = contribCache.get(baseUser.toLowerCase());
+  const avatarHref = style === "card" ? baseCached?.avatarHref : undefined;
 
   const params = {
     user: baseUser,

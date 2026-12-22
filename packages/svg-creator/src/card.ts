@@ -1,6 +1,8 @@
-import type { ContributionStats, Theme } from "@lp-climb/types";
+import type { ContributionStats } from "@lp-climb/types";
 import { clamp, computeLpTimeline, TIERS } from "@lp-climb/core";
 import type { RenderParams } from "./index.js";
+import { FONT_STACK } from "./fonts.js";
+import { tierProgress } from "./progress.js";
 
 /**
  * Profile-card renderer. github-tier inspired layout: circular avatar,
@@ -9,8 +11,6 @@ import type { RenderParams } from "./index.js";
  * Card mode renders the primary user only. When `vs` or `team` are set the
  * renderer intentionally ignores them.
  */
-
-const DIV_ROMANS = ["IV", "III", "II", "I"] as const;
 
 function esc(s: string) {
   return s
@@ -36,59 +36,6 @@ function truncate(s: string, max: number) {
   const t = s.trim();
   if (t.length <= max) return t;
   return `${t.slice(0, Math.max(1, max - 1))}…`;
-}
-
-type TierProgress = {
-  tierId: string;
-  tierLabel: string;
-  division: string;
-  lpToNext: number;
-  nextLabel: string;
-  topPct: number;
-  tierColor: string;
-};
-
-function tierProgress(lp: number, theme: Theme): TierProgress {
-  const minLp = TIERS[0]!.lpMin;
-  const maxLp = TIERS.at(-1)!.lpMax;
-  const bounded = clamp(lp, minLp, maxLp);
-
-  let tierIdx = 0;
-  for (let i = 0; i < TIERS.length; i++) {
-    if (bounded >= TIERS[i]!.lpMin && bounded <= TIERS[i]!.lpMax) {
-      tierIdx = i;
-      break;
-    }
-  }
-  const tier = TIERS[tierIdx]!;
-  const tierRange = tier.lpMax - tier.lpMin + 1;
-  const divisionSize = tierRange / 4;
-  const lpInTier = bounded - tier.lpMin;
-  const divIdx = Math.min(3, Math.floor(lpInTier / divisionSize));
-  const division = DIV_ROMANS[divIdx]!;
-
-  const nextDivLp = tier.lpMin + (divIdx + 1) * divisionSize;
-  const lpToNext = Math.max(0, Math.round(nextDivLp - bounded));
-  const nextLabel =
-    divIdx < 3
-      ? `${tier.label} ${DIV_ROMANS[divIdx + 1]!}`
-      : tierIdx < TIERS.length - 1
-        ? `${TIERS[tierIdx + 1]!.label} IV`
-        : "MAX";
-
-  const totalRange = maxLp - minLp;
-  const frac = totalRange > 0 ? (bounded - minLp) / totalRange : 0;
-  const topPct = Math.max(1, Math.round((1 - frac) * 100));
-
-  return {
-    tierId: tier.id,
-    tierLabel: tier.label,
-    division,
-    lpToNext,
-    nextLabel,
-    topPct,
-    tierColor: theme.tier[tier.id]
-  };
 }
 
 type MetricRow = {
@@ -222,18 +169,19 @@ export function renderProfileCardSvg(p: RenderParams): string {
 
   const footerY = H - 12;
   const headerBottom = Math.max(metaY + 6, avatarCy + avatarR, hexCy + hexR);
-  const barsTop = headerBottom + (tight ? 8 : compact ? 10 : 16);
-  const barsBottom = footerY - 14;
+  const barsTop = headerBottom + (tight ? 6 : compact ? 8 : 16);
+  const barsBottom = footerY - (compact ? 10 : 14);
   const rowCount = metrics.length;
   const rowGap = tight ? 2 : compact ? 3 : 6;
   const available = Math.max(0, barsBottom - barsTop);
   const rowH = Math.max(10, Math.floor((available - rowGap * (rowCount - 1)) / rowCount));
 
   const labelX = padX + (tight ? 18 : 22);
-  const scoreW = tight ? 56 : compact ? 60 : 66;
+  const showScores = !compact;
+  const scoreW = showScores ? 66 : 0;
   const valueW = tight ? 34 : compact ? 38 : 46;
   const scoreX = Math.min(W - padX, innerX + innerW - 10);
-  const valueX = scoreX - scoreW - 4;
+  const valueX = showScores ? scoreX - scoreW - 4 : scoreX;
   const barLeft = labelX + (tight ? 56 : compact ? 68 : 88);
   const barRight = valueX - valueW - 8;
   const barTrackW = Math.max(36, barRight - barLeft);
@@ -251,7 +199,7 @@ export function renderProfileCardSvg(p: RenderParams): string {
   const promoX = identityX + Math.max(compact ? 52 : 64, topPctLabel.length * (compact ? 6.1 : 7.1) + 10);
   const promoMaxChars = Math.max(3, Math.floor((hexLeft - 8 - promoX) / (compact ? 5.4 : 6.2)));
   const promo = truncate(rawPromo, promoMaxChars);
-  const font = `font-family="Segoe UI, Arial, sans-serif"`;
+  const font = `font-family="${FONT_STACK}"`;
 
   const barsSvg = metrics
     .map((m, i) => {
@@ -266,7 +214,11 @@ export function renderProfileCardSvg(p: RenderParams): string {
     <rect x="${barLeft}" y="${rowCy - barH / 2}" width="${barTrackW}" height="${barH}" rx="${barH / 2}" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
     <rect x="${barLeft}" y="${rowCy - barH / 2}" width="${fillW}" height="${barH}" rx="${barH / 2}" class="barFill ${hasStatic ? "" : "barFillAnim"}" fill="${accent}"${animStyle}/>
     <text x="${valueX}" y="${rowCy}" class="rowValue" fill="${p.theme.text}" ${font} font-size="${labelSize}" font-weight="700" text-anchor="end" dominant-baseline="middle">${esc(m.value)}</text>
-    <text x="${scoreX}" y="${rowCy}" class="rowScore" fill="rgba(230,237,243,0.42)" ${font} font-size="${tight ? 9 : compact ? 10 : 11}" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">${m.score}</tspan> / 100</text>
+    ${
+      showScores
+        ? `<text x="${scoreX}" y="${rowCy}" class="rowScore" fill="rgba(230,237,243,0.42)" ${font} font-size="11" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">${m.score}</tspan> / 100</text>`
+        : ""
+    }
   </g>`;
     })
     .join("");
@@ -279,25 +231,25 @@ export function renderProfileCardSvg(p: RenderParams): string {
 
   const style = `
     .frame{ fill: ${p.theme.bg}; stroke: ${p.theme.frame}; stroke-width: 1.5; }
-    .name{ fill: ${nameColor}; font: 700 ${nameSize}px/1.1 Segoe UI, Arial, sans-serif; }
-    .handle{ fill: rgba(230,237,243,0.62); font: 500 ${compact ? 11 : 12}px/1.1 Segoe UI, Arial, sans-serif; }
-    .topPct{ fill: ${accent}; font: 700 ${compact ? 11 : 12}px/1.1 Segoe UI, Arial, sans-serif; }
-    .promo{ fill: rgba(230,237,243,0.55); font: 500 ${compact ? 11 : 12}px/1.1 Segoe UI, Arial, sans-serif; }
-    .tierName{ fill: ${tierColor}; font: 800 ${tierFont}px/1 Segoe UI, Arial, sans-serif; letter-spacing: ${tierTracking}px; }
-    .division{ fill: ${tierColor}; font: 800 ${tight ? 14 : compact ? 16 : 20}px/1 Segoe UI, Arial, sans-serif; }
-    .rowLabel{ fill: rgba(230,237,243,0.88); font: 600 ${labelSize}px/1 Segoe UI, Arial, sans-serif; }
+    .name{ fill: ${nameColor}; font: 700 ${nameSize}px/1.1 ${FONT_STACK}; }
+    .handle{ fill: rgba(230,237,243,0.62); font: 500 ${compact ? 11 : 12}px/1.1 ${FONT_STACK}; }
+    .topPct{ fill: ${accent}; font: 700 ${compact ? 11 : 12}px/1.1 ${FONT_STACK}; }
+    .promo{ fill: rgba(230,237,243,0.55); font: 500 ${compact ? 11 : 12}px/1.1 ${FONT_STACK}; }
+    .tierName{ fill: ${tierColor}; font: 800 ${tierFont}px/1 ${FONT_STACK}; letter-spacing: ${tierTracking}px; }
+    .division{ fill: ${tierColor}; font: 800 ${tight ? 14 : compact ? 16 : 20}px/1 ${FONT_STACK}; }
+    .rowLabel{ fill: rgba(230,237,243,0.88); font: 600 ${labelSize}px/1 ${FONT_STACK}; }
     .iconFill{ fill: ${iconColor}; }
     .iconStroke{ fill: none; stroke: ${iconColor}; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    .rowValue{ fill: ${p.theme.text}; font: 700 ${labelSize}px/1 Segoe UI, Arial, sans-serif; text-anchor: end; }
-    .rowScore{ fill: rgba(230,237,243,0.42); font: 600 ${tight ? 9 : compact ? 10 : 11}px/1 Segoe UI, Arial, sans-serif; }
+    .rowValue{ fill: ${p.theme.text}; font: 700 ${labelSize}px/1 ${FONT_STACK}; text-anchor: end; }
+    .rowScore{ fill: rgba(230,237,243,0.42); font: 600 11px/1 ${FONT_STACK}; }
     .rowScoreNum{ fill: #e3b341; font-weight: 800; }
     .barTrack{ fill: rgba(56, 62, 92, 0.72); }
     .barFill{ fill: ${accent}; }
     .avatarRing{ fill: none; stroke: ${accent}; stroke-width: 2; }
     .avatarBg{ fill: rgba(255,255,255,0.06); }
-    .avatarLetter{ fill: ${accent}; font: 800 ${tight ? 14 : compact ? 16 : 20}px/1 Segoe UI, Arial, sans-serif; text-anchor: middle; }
+    .avatarLetter{ fill: ${accent}; font: 800 ${tight ? 14 : compact ? 16 : 20}px/1 ${FONT_STACK}; text-anchor: middle; }
     .hexFill{ fill: rgba(0,0,0,0.18); stroke: ${tierColor}; stroke-width: 2.4; }
-    .footer{ fill: rgba(230,237,243,0.38); font: 500 10px/1 Segoe UI, Arial, sans-serif; }
+    .footer{ fill: rgba(230,237,243,0.38); font: 500 10px/1 ${FONT_STACK}; }
     ${barAnim}
   `;
 

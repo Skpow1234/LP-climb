@@ -206,7 +206,7 @@ describe("renderProfileCardSvg determinism", () => {
     expect(svg).not.toContain("markerT0");
   });
 
-  it("keeps compact badge content inside the 500x180 canvas", () => {
+  it("keeps compact card content inside the 500x180 canvas", () => {
     const cells = makeSyntheticCells();
     const stats = computeStats(cells);
     const theme = THEMES.rift;
@@ -226,11 +226,12 @@ describe("renderProfileCardSvg determinism", () => {
     expect(Number(footer![1])).toBeLessThanOrEqual(500 - 12);
     expect(Number(footer![2])).toBeLessThanOrEqual(180 - 8);
 
-    const scores = [...svg.matchAll(/<text x="(\d+(?:\.\d+)?)" y="(\d+(?:\.\d+)?)" class="rowScore"/g)];
-    expect(scores).toHaveLength(5);
-    for (const score of scores) {
-      expect(Number(score[1])).toBeLessThanOrEqual(500 - 12);
-      expect(Number(score[2])).toBeLessThan(Number(footer![2]) - 6);
+    const values = [...svg.matchAll(/<text x="(\d+(?:\.\d+)?)" y="(\d+(?:\.\d+)?)" class="rowValue"/g)];
+    expect(values).toHaveLength(5);
+    expect(svg).not.toContain('class="rowScore"');
+    for (const value of values) {
+      expect(Number(value[1])).toBeLessThanOrEqual(500 - 12);
+      expect(Number(value[2])).toBeLessThan(Number(footer![2]) - 6);
     }
 
     const promo = svg.match(/class="promo"[^>]*>([^<]*)</);
@@ -251,6 +252,27 @@ describe("renderProfileCardSvg determinism", () => {
     expect(defaultSvg).not.toEqual(ladderSvg);
     expect(cardSvg).toContain("hexBadge");
     expect(ladderSvg).toContain("ladderRail");
+  });
+});
+
+describe("renderBadgeSvg", () => {
+  it("renders tier, division, and LP on the default badge canvas", () => {
+    const cells = makeSyntheticCells();
+    const stats = computeStats(cells);
+    const theme = THEMES.rift;
+    const svg = renderRankedClimbSvg({
+      user: "octocat",
+      cells,
+      stats,
+      theme,
+      style: "badge"
+    });
+    expect(svg).toContain('width="320"');
+    expect(svg).toContain('height="64"');
+    expect(svg).toMatch(/CHALLENGER|EMERALD|GOLD|SILVER|IRON|BRONZE|PLAT|DIAMOND|MASTER/);
+    expect(svg).toMatch(/>IV<|>III<|>II<|>I</);
+    expect(svg).toContain(" LP");
+    expect(svg).toContain("@octocat");
   });
 });
 

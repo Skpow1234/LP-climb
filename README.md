@@ -7,7 +7,7 @@
 ![types](https://img.shields.io/badge/types-typescript-blue?style=flat-square)
 ![code style](https://img.shields.io/badge/code_style-prettier-ff69b4.svg?style=flat-square)
 
-League-inspired **Ranked Climb** visualizations powered by your **GitHub contribution data** — rendered as a GitHub-tier style profile card or as an animated horizontal ladder, in SVG / PNG / WebP / AVIF / GIF.
+League-inspired **Ranked Climb** visualizations powered by your **GitHub contribution data** — rendered as a GitHub-tier style profile card, a compact badge, or an opt-in ladder. **SVG is the default README embed.** Raster PNG/WebP is available when a host strips SVG.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/theme-previews/assassin.svg" />
@@ -19,7 +19,7 @@ League-inspired **Ranked Climb** visualizations powered by your **GitHub contrib
 
 - [Live demo & docs](#live-demo--docs)
 - [Quick start — pick a path](#quick-start--pick-a-path)
-- [Visualization styles: card vs ladder](#visualization-styles-card-vs-ladder)
+- [Visualization styles: card, badge, ladder](#visualization-styles-card-badge-ladder)
 - [Recipes (copy-paste URLs)](#recipes-copy-paste-urls)
 - [API reference](#api-reference)
 - [Themes & customization](#themes--customization)
@@ -40,12 +40,10 @@ League-inspired **Ranked Climb** visualizations powered by your **GitHub contrib
 
 ### Demo UI notes
 
+- Default flow: username → theme → **Copy README snippet** (SVG).
+- Preview and export use the same format. Turn on **Preview raster** to inspect PNG before copying.
 - The demo URL is **shareable**: the current form state is encoded into the page query string.
-- The preview area includes **tabs**:
-  - **Preview**: live image preview (cache-busted so it won’t “stick” on old errors)
-  - **URL**: the exact preview/export/meta URLs being generated
-  - **Metadata**: response headers like `X-Cache` and `X-Request-Id`
-- Theme cards include **style previews** so picking a visual look is faster.
+- **Top %** is derived from the LP scale (0–3999). It is not a GitHub-wide percentile.
 
 ## Quick start — pick a path
 
@@ -55,7 +53,7 @@ LP Climb is delivered three ways. Pick whichever matches what you're trying to e
 | --- | --- | --- | --- |
 | **A. GitHub Action → `output` branch** | Profile READMEs (most popular) | Free (GitHub Actions minutes) | One workflow file |
 | **B. Hosted API `<img src>`** | Any README, dashboard, or app | Free public service | Zero — just paste a URL |
-| **C. Self-host the API** | Private dashboards, custom themes, high traffic | You pay for the host | Docker / Node |
+| **C. Self-host the API** | Private dashboards, custom themes, high traffic | You pay for the host | Bun / Docker / Podman |
 
 ### A. Profile README via the Action
 
@@ -89,17 +87,19 @@ git clone https://github.com/Skpow1234/LP-climb.git
 cd LP-climb
 cp .env.example .env          # set GITHUB_TOKEN
 docker compose up --build     # API on http://localhost:3000
+# or: podman compose up --build
 ```
 
 Or without Docker — see [Self-host the API](#self-host-the-api).
 
-## Visualization styles: card vs ladder
+## Visualization styles: card, badge, ladder
 
-The same data, two views. Selected with the `style` query parameter.
+The same data, three views. Selected with the `style` query parameter.
 
 | Style | What you get | Supports `vs` / `team`? | Default? |
 | --- | --- | --- | --- |
-| **`card`** | GitHub-style tier card (avatar, current tier badge, LP, streaks). Compact, README-friendly. | No — primary user only. `vs` / `team` are silently ignored in card mode. | ✅ default |
+| **`card`** | GitHub-style tier card (avatar, current tier badge, LP, streaks). Compact, README-friendly. | No — primary user only. `vs` / `team` return **400**. | ✅ default |
+| **`badge`** | Small README badge: tier, division, and LP. Default canvas 320×64. | No — `vs` / `team` return **400**. | Opt in with `&style=badge` or `&preset=badge`. |
 | **`ladder`** | Horizontal climb ladder with tier ticks, animated marker(s), and per-climber LP badges. | Yes — `vs` (1v1) or `team` (up to 5 extras). | Opt in with `&style=ladder`. |
 
 ```text
@@ -116,7 +116,9 @@ https://lp-climb.onrender.com/v1/render.svg?user=octocat&vs=torvalds&theme=rift&
 https://lp-climb.onrender.com/v1/render.svg?user=octocat&team=torvalds,gaearon,sindresorhus&theme=rift&style=ladder&preset=banner
 ```
 
-> **Heads up.** The current GitHub Action only renders `card` style and only honors `theme` / `width` / `height` / `vs` per output line (and `vs` is ignored by the card renderer). If you need ladder / team / GIF in a profile README, generate via the hosted API in the action workflow (or self-host) and curl the result into `dist/` instead.
+**Top %** on the card is LP-derived: `Top 1%` means the climber is at the top of the 0–3999 LP scale, not that they outrank 99% of GitHub.
+
+Scoring rows: **Commits** (contribution total), **Streak** (current consecutive days), **Best** (longest streak), **30d** (last 30 days), **Best day** (highest single day). LP starts at 800 and moves with daily activity.
 
 ## Recipes (copy-paste URLs)
 
@@ -130,21 +132,21 @@ Replace `<API_HOST>` with `lp-climb.onrender.com` (or your self-hosted host). Al
 <API_HOST>/v1/render.svg?user=octocat&theme=rift&preset=banner          # named size preset
 ```
 
-### Raster (PNG / WebP / AVIF) — for sites that strip animations
+### Raster (PNG / WebP) — when a host strips SVG
 
 ```text
 <API_HOST>/v1/render.png?user=octocat&theme=rift
 <API_HOST>/v1/render.webp?user=octocat&theme=rift&quality=82            # default 82
-<API_HOST>/v1/render.avif?user=octocat&theme=rift&quality=55            # smaller; slower encode
 ```
 
-### Animated GIF (CPU-heavy — cache aggressively)
+AVIF and GIF stay available on the API and Action. They are slower to encode and a poor README default (Camo, file size, CPU). Prefer SVG.
 
 ```text
-<API_HOST>/v1/render.gif?user=octocat&theme=rift&style=ladder&frames=24&fps=12
+<API_HOST>/v1/render.avif?user=octocat&theme=rift&quality=55
+<API_HOST>/v1/render.gif?user=octocat&theme=rift&style=ladder&frames=12&fps=8
 ```
 
-`frames` is clamped to 6–60, `fps` to 4–30. Each frame is a full SVG → raster pass; keep dimensions modest.
+GIF `frames` is clamped to 6–60, `fps` to 4–30. Defaults are 12 frames / 8 fps.
 
 ### 1v1 ladder
 
@@ -184,17 +186,17 @@ Returns `{ user, fetchedAt, stale, days, cells: [{ x, y, date, count, level }, .
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /v1/render.svg` | Vector render. **Recommended.** |
-| `GET /v1/render.png` | Rasterized via resvg. |
+| `GET /v1/render.svg` | Vector render. **Recommended README embed.** |
+| `GET /v1/render.png` | Rasterized via resvg with bundled Inter. |
 | `GET /v1/render.webp` | Smaller than PNG. `quality` 1–100 (default 82). |
-| `GET /v1/render.avif` | Smallest at equivalent quality; slower encode. `quality` default 55. |
-| `GET /v1/render.gif` | Animated. `frames` 6–60, `fps` 4–30. |
+| `GET /v1/render.avif` | Available; slower encode. Tight rate limit. `quality` default 55. |
+| `GET /v1/render.gif` | Animated. Defaults `frames=12`, `fps=8`. Tight rate limit. |
 | `GET /v1/meta.json` | JSON stats for the primary user (and optional `vs` / `team`). |
 | `GET /v1/github-contrib/:user` | Normalized contribution cells. |
 | `GET /v1/themes.json` | Theme catalog (live). |
 | `GET /v1/presets.json` | Dimension preset catalog. |
 | `GET /v1/healthz` | Liveness probe. |
-| `GET /v1/metrics` | Prometheus text exposition (alias: `GET /metrics`). |
+| `GET /v1/metrics` | Prometheus text exposition (alias: `GET /metrics`). Disabled unless `METRICS_TOKEN` is set. |
 
 Legacy unversioned aliases (`/render.svg`, `/render.png`, `/meta.json`, `/healthz`) are still served and emit `Deprecation` / `Sunset` / `Link` headers. See [API compatibility & deprecation](#api-compatibility--deprecation).
 
@@ -203,13 +205,13 @@ Legacy unversioned aliases (`/render.svg`, `/render.png`, `/meta.json`, `/health
 | Parameter | Where | Notes |
 | --- | --- | --- |
 | `user` | required, all render + meta routes | GitHub login (1–39 chars, no leading/trailing/double `-`). |
-| `style` | `render.*` | `card` (default) or `ladder`. Card is primary-only. |
+| `style` | `render.*` | `card` (default), `badge`, or `ladder`. Card and badge are primary-only. |
 | `theme` | `render.*`, `meta.json` | One of the [theme ids](#themes). Defaults to `rift`. |
-| `vs` | `render.*` (ladder), `meta.json` | Second GitHub login. Mutually exclusive with `team`. |
+| `vs` | `render.*` (ladder), `meta.json` | Second GitHub login. Mutually exclusive with `team`. Card/badge requests return 400. |
 | `team` | `render.*` (ladder), `meta.json` | Up to 5 comma-separated extra logins. Mutually exclusive with `vs`. |
-| `width`, `height` | `render.*` | `width` 500–2000, `height` 180–900. Override `preset`. |
-| `preset` | `render.*` | Named size — see `/v1/presets.json`. |
-| Color overrides | `render.*` | `bg`, `frame`, `text`, `accent`, `glow`, `tier_iron` … `tier_challenger`. URL-encoded color string. |
+| `width`, `height` | `render.*` | Card/ladder: `width` 500–2000, `height` 180–900. Badge: 200–800 × 40–160. Override `preset`. |
+| `preset` | `render.*` | Named size — see `/v1/presets.json`. `preset=badge` selects the badge style. |
+| Color overrides | `render.*` | Playground: `bg`, `frame`, `text`, `accent`. API still accepts `glow` and `tier_*` for compatibility. |
 | `quality` | `render.webp`, `render.avif` | 1–100. |
 | `frames`, `fps` | `render.gif` | 6–60 / 4–30. |
 
@@ -217,7 +219,7 @@ Legacy unversioned aliases (`/render.svg`, `/render.png`, `/meta.json`, `/health
 
 All render and meta responses share an in-memory **stale-while-revalidate LRU**:
 
-- `Cache-Control: public, max-age=…, stale-while-revalidate=…`
+- `Cache-Control: public, max-age=…, s-maxage=…, stale-while-revalidate=…` so a CDN can keep serving renders after a Render restart (the in-memory LRU does not).
 - `ETag` on render / meta / `github-contrib` responses, with `304 Not Modified` support via `If-None-Match`
 - `X-Cache: miss | hit | stale` — `stale` means cached value returned immediately while a background refresh runs.
 - `X-Request-Id` — generated per request (or echoed from your proxy's `X-Request-Id` header).
@@ -270,7 +272,7 @@ Skip the `width`/`height` math — pass a `preset` (live list at `/v1/presets.js
 | `readme-compact` | 720 × 200 |
 | `profile` | 600 × 240 |
 | `banner` | 1200 × 300 |
-| `badge` | 500 × 180 |
+| `badge` | 320 × 64 (`style=badge`) |
 
 Explicit `width` / `height` always override the preset.
 
@@ -282,19 +284,19 @@ Any color in a theme can be overridden per-request. URL-encode `#` as `%23`:
 /v1/render.svg?user=octocat&theme=rift&accent=%23ff00aa&bg=%23000000&tier_challenger=%23ffd36b
 ```
 
-- **Base:** `bg`, `frame`, `text`, `accent`, `glow`
-- **Tiers:** `tier_iron`, `tier_bronze`, `tier_silver`, `tier_gold`, `tier_plat`, `tier_emerald`, `tier_diamond`, `tier_master`, `tier_grandmaster`, `tier_challenger`
+- **Card colors:** `bg`, `frame`, `text`, `accent`
+- **Compatibility:** `glow` and `tier_*` still work on the API.
 
 ### Regenerate the preview SVGs
 
 ```bash
-npm run build:npm        # build packages first (the script imports the dist outputs)
-npm run theme-previews   # writes docs/theme-previews/*.svg
+bun run build            # build packages first (the script imports the dist outputs)
+bun run theme-previews   # writes docs/theme-previews/*.svg
 ```
 
 ## GitHub Action
 
-The composite action runs as a Docker container (`Dockerfile.action`) and writes one or more SVG/PNG files for the requested user.
+This is a Docker action (`runs.using: docker`, `Dockerfile.action`). It writes one or more card/badge/ladder files for the requested user. Default output is the current card theme, not a ladder.
 
 ### Inputs
 
@@ -308,9 +310,9 @@ The composite action runs as a Docker container (`Dockerfile.action`) and writes
 
 The output parser now accepts the same surface as the hosted API:
 
-- **Theme + dims:** `theme`, `preset` *(hosted API only — parse locally via `width`/`height`)*, `width`, `height`
-- **Style / climbers:** `style=card|ladder`, `vs=login`, `team=a,b,c` (comma-separated; max 5; ladder only)
-- **Color overrides:** `bg`, `frame`, `text`, `accent`, `glow`, `tier_iron` … `tier_challenger` (`#rrggbb`, URL-encode `#` as `%23`)
+- **Theme + dims:** `theme`, `preset`, `width`, `height`
+- **Style / climbers:** `style=card|badge|ladder`, `vs=login`, `team=a,b,c` (comma-separated; max 5; ladder only)
+- **Color overrides:** `bg`, `frame`, `text`, `accent` (`#rrggbb`, URL-encode `#` as `%23`). `glow` / `tier_*` remain accepted.
 - **Encoder tuning:** `quality` (webp/avif, 0–100), `frames` (gif, 6–60), `fps` (gif, 4–30)
 
 ### Example
@@ -329,13 +331,14 @@ The output parser now accepts the same surface as the hosted API:
       dist/lp.gif?style=ladder&theme=rift&frames=24&fps=12&width=1200&height=300
 ```
 
-`vs` and `team` are mutually exclusive. In `style=card` the action silently ignores both (matching the hosted API), so reach for `style=ladder` when you want side-by-side or team output.
+`vs` and `team` are mutually exclusive and require `style=ladder`. Card and badge outputs fail if those params are set.
 
 ### Push the result to an `output` branch
 
 The simplest way to embed in a profile README. The bundled `.github/workflows/nightly.yml` runs the action, then uses `crazy-max/ghaction-github-pages` with `target_branch: output` to push `dist/` to a long-lived `output` branch:
 
-- Runs nightly at 03:00 UTC, on push to `main`, and on `workflow_dispatch`.
+- Runs nightly at 03:00 UTC and on `workflow_dispatch`. It does not regenerate on every push to `main`.
+- Default output is the current card (`rift`), a dark card (`assassin`), and a badge.
 - Result files end up at `https://raw.githubusercontent.com/<OWNER>/<REPO>/output/lp.svg` etc.
 
 For a one-off generation that uploads an artifact instead of pushing, use `.github/workflows/manual-run.yml`.
@@ -350,16 +353,16 @@ The repo includes a static demo (`packages/demo`) deployable to **GitHub Pages**
 2. **Set an Actions variable:**
    - Name: `LP_CLIMB_API_BASE`
    - Value: your API base URL (e.g. `https://lp-climb.onrender.com`).
-3. Push to `main` (or run the `pages` workflow manually).
+3. Pages waits for the `ci` workflow to succeed on `main` (or run the `pages` workflow manually).
 
 The workflow lives at `.github/workflows/pages.yml`.
 
 ### Build statically (locally)
 
 ```bash
-npm install --workspaces --include-workspace-root
+bun install
 LP_CLIMB_API_BASE="https://lp-climb.onrender.com" \
-  npm --workspace packages/demo run build:pages
+  bun --cwd packages/demo run build:pages
 # output: packages/demo/dist/
 ```
 
@@ -367,17 +370,17 @@ LP_CLIMB_API_BASE="https://lp-climb.onrender.com" \
 
 ```bash
 # terminal 1 — API
-bun run dev          # or: npm run dev:npm
+bun run dev
 
 # terminal 2 — demo
-bun run demo         # serves http://localhost:5173, proxies to http://localhost:3000
+bun run demo         # serves http://localhost:5173, talks to http://localhost:3000
 ```
 
 ## Self-host the API
 
 ### Local development
 
-Bun (preferred):
+Bun is the runtime for local development, CI, and production images.
 
 ```bash
 bun install
@@ -385,13 +388,7 @@ cp .env.example .env     # set GITHUB_TOKEN
 bun run dev              # http://localhost:3000
 ```
 
-npm fallback:
-
-```bash
-npm install --workspaces --include-workspace-root
-cp .env.example .env
-npm run dev:npm
-```
+Private contributions: set `GITHUB_TOKEN` to **your** PAT with `read:user` and request `user=<your-login>`. GitHub only includes private calendar days when the token belongs to the requested user. `GITHUB_INCLUDE_PRIVATE` defaults to true.
 
 Sanity check:
 
@@ -407,14 +404,16 @@ http://localhost:3000/v1/github-contrib/octocat
 
 ### Docker
 
-The compose file uses the Node-based image at `Dockerfile.api` (port 3000):
+The production image is Bun (`Dockerfile`, also copied as `Dockerfile.api`). Compose builds that image (port 3000):
 
 ```bash
 cp .env.example .env
 docker compose up --build
+# local alternative:
+podman compose up --build
 ```
 
-A Bun-based `Dockerfile` is also included as an alternative; pick whichever fits your runtime preferences. For CI/CD-driven publishing, see the workflows under `.github/workflows/release.yml`, `publish-api-image.yml`, and `publish-action-image.yml`. They push images to GHCR and pin the action image digest into `action.yml`. Production checklist: [`docs/prod.md`](docs/prod.md).
+GitHub’s Action runner still builds `Dockerfile.action` with Docker. Release images publish from `.github/workflows/release.yml`. Production checklist: [`docs/prod.md`](docs/prod.md).
 
 ### Environment variables
 
@@ -424,16 +423,20 @@ All read by `packages/api/src/env.ts` (see [`.env.example`](.env.example) for a 
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP listen port. |
 | `HOST` | `0.0.0.0` | Bind address. |
-| `GITHUB_TOKEN` | _(required)_ | Token for GitHub GraphQL contribution queries. Needs no scopes (public data). |
-| `CACHE_TTL_SECONDS` | `21600` (6 h) | Legacy fallback fresh window. Used when a per-route TTL below is not set. |
+| `GITHUB_TOKEN` | _(required)_ | Token for GitHub GraphQL contribution queries. Needs no scopes for public data. Use your own `read:user` PAT to include your private calendar. |
+| `GITHUB_INCLUDE_PRIVATE` | `true` | Ask GitHub for restricted contribution counts. Private days appear only when the token owner is the requested user. |
+| `METRICS_TOKEN` | _(unset)_ | When unset, `/metrics` and `/v1/metrics` return 404. Set a bearer token to enable scraping. |
+| `REQUEST_TIMEOUT_MS` | `20000` | Fastify request/connection timeout. |
+| `HEAVY_RASTER_RATE_LIMIT_MAX` | `20` | Per-window cap for GIF and AVIF. |
+| `CACHE_TTL_SECONDS` | `43200` (12 h) | Legacy fallback fresh window. Used when a per-route TTL below is not set. |
 | `CACHE_STALE_SECONDS` | `86400` (24 h) | Legacy fallback stale window. Used when a per-route stale window below is not set. |
-| `CACHE_CONTRIB_TTL_SECONDS` | `21600` (6 h) | Fresh window for cached GitHub contribution payloads. Defaults to `CACHE_TTL_SECONDS`. |
+| `CACHE_CONTRIB_TTL_SECONDS` | `43200` (12 h) | Fresh window for cached GitHub contribution payloads. Defaults to `CACHE_TTL_SECONDS`. |
 | `CACHE_CONTRIB_STALE_SECONDS` | `86400` (24 h) | Stale window for cached GitHub contribution payloads. Defaults to `CACHE_STALE_SECONDS`. |
-| `CACHE_SVG_TTL_SECONDS` | `21600` (6 h) | Fresh window for SVG renders. Defaults to `CACHE_TTL_SECONDS`. |
+| `CACHE_SVG_TTL_SECONDS` | `43200` (12 h) | Fresh window for SVG renders. Defaults to `CACHE_TTL_SECONDS`. |
 | `CACHE_SVG_STALE_SECONDS` | `86400` (24 h) | Stale window for SVG renders. Defaults to `CACHE_STALE_SECONDS`. |
 | `CACHE_META_TTL_SECONDS` | `7200` (2 h) | Fresh window for `meta.json` responses. Shorter because they are cheap to recompute and more likely to be consumed programmatically. |
 | `CACHE_META_STALE_SECONDS` | `21600` (6 h) | Stale window for `meta.json` responses. |
-| `CACHE_RASTER_TTL_SECONDS` | `43200` (12 h) | Fresh window for PNG / WebP / AVIF renders. Longer because rasterization is more expensive. |
+| `CACHE_RASTER_TTL_SECONDS` | `86400` (24 h) | Fresh window for PNG / WebP / AVIF renders. Longer because rasterization is more expensive. |
 | `CACHE_RASTER_STALE_SECONDS` | `172800` (48 h) | Stale window for PNG / WebP / AVIF renders. |
 | `CACHE_GIF_TTL_SECONDS` | `86400` (24 h) | Fresh window for GIF renders. Longest by default because GIF generation is the most CPU-expensive path. |
 | `CACHE_GIF_STALE_SECONDS` | `259200` (72 h) | Stale window for GIF renders. |
@@ -456,19 +459,19 @@ SVGs are easiest to use via `<img src>` (no preflight, no CORS). For `fetch()` f
 ## Observability
 
 - **Request IDs.** Every response includes `X-Request-Id`; if your proxy/CDN sets one, the API honors it. Every log line carries `reqId`, `method`, `route`, `status`, and `durationMs`.
-- **Metrics.** Scrape `GET /v1/metrics` (alias `/metrics`). Series include default Node process metrics (`process_cpu_*`, `nodejs_heap_*`, …) plus:
+- **Metrics.** Disabled unless `METRICS_TOKEN` is set. Then scrape `GET /v1/metrics` (alias `/metrics`) with `Authorization: Bearer <token>`. Series include default process metrics plus:
   - `http_requests_total{method,route,status}`
   - `http_request_duration_seconds` (histogram)
   - `lp_climb_cache_events_total{kind,source}` — `kind` ∈ `contrib|render`, `source` ∈ `hit|stale|miss`
   - `lp_climb_github_fetch_total{result}` — `result` ∈ `success|error`
 - **OpenTelemetry (zero-code opt-in).** Add `@opentelemetry/auto-instrumentations-node` to your runtime image and start with `NODE_OPTIONS="--require @opentelemetry/auto-instrumentations-node/register"`. The Fastify + HTTP instrumentations capture routes and propagate trace context automatically.
-- **`/metrics` is unauthenticated.** The metrics endpoint does not reveal secrets, but it does expose process health (RSS, event-loop lag, throughput) and cache-hit rates that most operators prefer to keep internal. If you expose the API on the public internet, firewall `/metrics` + `/v1/metrics` to your scrape network — e.g. a Render private service, a Fly internal IPv6, a Cloudflare Access policy, or a reverse-proxy rule that restricts the path to your Prometheus subnet.
+- **`/metrics` is locked down by default.** After this change the hosted API returns 404 until `METRICS_TOKEN` is configured.
 
 ## API compatibility & deprecation
 
 The `/v1/...` namespace is the canonical surface. Breaking changes are introduced behind a new URL major (`/v2`, …) with at least a **90-day notice window**, during which the old route keeps responding and emits `Deprecation: true`, `Sunset: <date>`, and `Link: </v…/…>; rel="successor-version"` ([RFC 8594](https://datatracker.ietf.org/doc/html/rfc8594)).
 
-The legacy unversioned routes (`/render.svg`, `/render.png`, `/meta.json`) are already deprecated and **sunset on 2026-12-31**. `/healthz` stays as a permanent alias so external probes don't break.
+The legacy unversioned routes (`/render.svg`, `/render.png`, `/meta.json`) are already deprecated and **sunset on 2027-06-30**. The previous 2026-12-31 date was nine days away and too short for existing README embeds. `/healthz` stays as a permanent alias so external probes don't break.
 
 Full policy + sunset calendar: [`docs/api-compatibility.md`](docs/api-compatibility.md).
 
@@ -477,7 +480,8 @@ Full policy + sunset calendar: [`docs/api-compatibility.md`](docs/api-compatibil
 - **Demo / preview shows nothing.** Open the generated SVG URL directly. If the response is JSON like `{"error": "...", "message": "..."}`, the API is returning an error (rate-limited, bad token, invalid username). The `error` code tells you which.
 - **`GET /` returns 404.** That's expected — the root is not served. Use `/v1/healthz` for liveness or `/docs` for the UI.
 - **Embedding into a third-party site is blocked.** Make sure the response includes `Cross-Origin-Resource-Policy: cross-origin` (it does by default). If you set `CROSS_ORIGIN_RESOURCE_POLICY=same-origin`, only the same origin can `<img src>` the response.
-- **`vs` / `team` look like they're being ignored.** They are — in **`card`** style. Add `&style=ladder`.
+- **`vs` / `team` return 400.** Card and badge styles are primary-only. Add `&style=ladder`.
+- **PNG/WebP labels missing.** Production images bundle Inter. If you built a custom image, keep `packages/svg-creator/fonts` and `LP_CLIMB_FONT_DIR`.
 - **GIF takes forever.** Each frame is a full SVG → raster pass. Lower `frames` / `fps`, shrink dimensions, or cache the response.
 - **Theme looks "transparent" on some backgrounds.** Every built-in theme has an explicit `bg`. If you've overridden it, set one yourself: `&bg=%23000000`.
 
@@ -496,36 +500,35 @@ packages/
 
 docs/              api-compatibility.md, design.md, prod.md, theme-previews/*.svg
 scripts/           generate-theme-previews.mjs, pin-action-image.mjs
-.github/workflows/ ci.yml, pages.yml, release.yml, nightly.yml, manual-run.yml,
-                   publish-api-image.yml, publish-action-image.yml
+.github/workflows/ ci.yml, pages.yml, release.yml, nightly.yml, manual-run.yml
 ```
 
 ### Common scripts
 
 ```bash
 # Build everything
-npm run build:npm                         # or: bun run build
+bun run build
 
 # Run the API in dev (watch mode)
-bun run dev                                # or: npm run dev:npm
+bun run dev
 
 # Run all package tests (core stats/LP, API cache + coalescer, Action parser, SVG snapshots)
-npm test                                   # vitest across packages/{core,svg-creator,api,action}
-npm --workspace packages/svg-creator test -- -u  # update SVG snapshots only
+bun run test
+bun --cwd packages/svg-creator test -- -u  # update SVG snapshots only
 
 # Lint the API package (eslint v9 flat config; only @lp-climb/api has lint wired up)
-npm run lint:npm                           # or: bun run lint
+bun run lint
 
 # Regenerate docs/theme-previews/*.svg
-npm run theme-previews
+bun run theme-previews
 
 # Format
-npm run format:npm                         # or: bun run format
+bun run format
 ```
 
 ### Releasing
 
-Tag a release on `main` (`git tag v0.1.0 && git push origin v0.1.0`) to trigger `.github/workflows/release.yml`, which builds + pushes the API and Action images to GHCR, pins the Action digest into `action.yml`, and creates a GitHub Release. Detailed checklist: [`docs/prod.md`](docs/prod.md).
+Tag a release on `main` (`git tag v0.1.0 && git push origin v0.1.0`) to trigger `.github/workflows/release.yml`, which builds + pushes the Bun API and Action images to GHCR and attaches a digest-pinned `action.yml.pinned` to the GitHub Release. Digest commits are not pushed back to `main`. Detailed checklist: [`docs/prod.md`](docs/prod.md).
 
 ---
 

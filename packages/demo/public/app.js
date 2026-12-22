@@ -20,8 +20,10 @@
     "readme-compact": { id: "readme-compact", label: "README (compact)", width: 720, height: 200 },
     profile: { id: "profile", label: "Profile card", width: 600, height: 240 },
     banner: { id: "banner", label: "Banner", width: 1200, height: 300 },
-    badge: { id: "badge", label: "Badge", width: 500, height: 180 }
+    badge: { id: "badge", label: "Badge", width: 320, height: 64 }
   };
+
+  var COLOR_KEYS = ["bg", "frame", "text", "accent"];
 
   // Human-facing presentation for every error code the API (and the demo
   // itself) can surface. `title` is the panel headline, `hint` is an
@@ -212,12 +214,13 @@
   }
 
   function setStyle(style) {
-    state.style = style === "ladder" ? "ladder" : "card";
+    state.style = style === "ladder" || style === "badge" ? style : "card";
     var pills = document.querySelectorAll(".pill[data-style]");
     Array.prototype.forEach.call(pills, function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.style === state.style));
     });
-    qs("renderBtn").textContent = state.style === "ladder" ? "Render ladder" : "Render card";
+    qs("renderBtn").textContent =
+      state.style === "ladder" ? "Render ladder" : state.style === "badge" ? "Render badge" : "Render card";
   }
 
   function setTheme(themeId) {
@@ -241,11 +244,33 @@
     if (qs("height")) qs("height").value = String(p.height);
   }
 
+  function ensureExportFormatOption(fmt) {
+    var e = qs("exportFormat");
+    if (!e || !fmt) return;
+    var found = false;
+    Array.prototype.forEach.call(e.options, function (opt) {
+      if (opt.value === fmt) found = true;
+    });
+    if (!found) {
+      var opt = document.createElement("option");
+      opt.value = fmt;
+      opt.textContent = String(fmt).toUpperCase();
+      e.appendChild(opt);
+    }
+  }
+
   function setFormats(previewFmt, exportFmt) {
-    state.previewFormat = previewFmt || "svg";
     state.exportFormat = exportFmt || "svg";
+    var raster = qs("rasterPreview");
+    state.previewFormat =
+      previewFmt && previewFmt !== state.exportFormat
+        ? previewFmt
+        : raster && raster.checked && state.exportFormat === "svg"
+          ? "png"
+          : state.exportFormat;
     var p = qs("previewFormat");
     var e = qs("exportFormat");
+    ensureExportFormatOption(state.exportFormat);
     if (p) p.value = state.previewFormat;
     if (e) e.value = state.exportFormat;
   }
@@ -273,24 +298,28 @@
         setPreset("profile");
         setFormats("svg", "svg");
         break;
+      case "badge":
+        setStyle("badge");
+        setPreset("badge");
+        setFormats("svg", "svg");
+        break;
       case "ladder-1v1":
         setStyle("ladder");
         setPreset("readme");
         if (qs("vs")) qs("vs").value = "torvalds";
-        setFormats("svg", "webp");
-        if (qs("quality")) qs("quality").value = "82";
+        setFormats("svg", "svg");
         break;
       case "team-banner":
         setStyle("ladder");
         setPreset("banner");
         if (qs("team")) qs("team").value = "torvalds,gaearon,sindresorhus";
-        setFormats("svg", "png");
+        setFormats("svg", "svg");
         break;
       case "gif":
         setStyle("ladder");
         setPreset("readme-wide");
         if (qs("vs")) qs("vs").value = "torvalds";
-        setFormats("svg", "gif");
+        setFormats("gif", "gif");
         if (qs("frames")) qs("frames").value = "24";
         if (qs("fps")) qs("fps").value = "12";
         break;
@@ -717,7 +746,7 @@
         t.id +
         '" src="./theme-previews/' +
         t.id +
-        '.svg" alt="" loading="lazy" decoding="async" /></span></span><span class="swatch" style="background:' +
+        '.svg?v=card" alt="" loading="lazy" decoding="async" /></span></span><span class="swatch" style="background:' +
         t.accent +
         ";color:" +
         t.accent +
@@ -770,7 +799,9 @@
           vs.value = "";
           if (team) team.value = "";
         }
-        qs("renderBtn").textContent = state.style === "ladder" ? "Render ladder" : "Render card";
+        qs("renderBtn").textContent =
+          state.style === "ladder" ? "Render ladder" : state.style === "badge" ? "Render badge" : "Render card";
+        if (state.style === "badge") setPreset("badge");
         syncAdvancedControls();
         update();
       });
@@ -790,6 +821,36 @@
     if (exportEl) {
       exportEl.addEventListener("change", function () {
         state.exportFormat = exportEl.value || "svg";
+        var raster = qs("rasterPreview");
+        state.previewFormat =
+          raster && raster.checked && state.exportFormat === "svg" ? "png" : state.exportFormat;
+        if (preview) preview.value = state.previewFormat;
+        syncAdvancedControls();
+        update();
+      });
+    }
+    var raster = qs("rasterPreview");
+    if (raster) {
+      raster.addEventListener("change", function () {
+        state.previewFormat = raster.checked && state.exportFormat === "svg" ? "png" : state.exportFormat;
+        if (preview) preview.value = state.previewFormat;
+        syncAdvancedControls();
+        update();
+      });
+    }
+    var avifBtn = qs("useAvifBtn");
+    if (avifBtn) {
+      avifBtn.addEventListener("click", function () {
+        setFormats("avif", "avif");
+        syncAdvancedControls();
+        update();
+      });
+    }
+    var gifBtn = qs("useGifBtn");
+    if (gifBtn) {
+      gifBtn.addEventListener("click", function () {
+        setStyle("ladder");
+        setFormats("gif", "gif");
         syncAdvancedControls();
         update();
       });
@@ -846,24 +907,7 @@
       if (teamList.length) sp.set("team", teamList.join(","));
     }
 
-    // Theme overrides (optional). Keys mirror OpenAPI: bg/frame/text/accent/glow.
-    [
-      "bg",
-      "frame",
-      "text",
-      "accent",
-      "glow",
-      "tier_iron",
-      "tier_bronze",
-      "tier_silver",
-      "tier_gold",
-      "tier_plat",
-      "tier_emerald",
-      "tier_diamond",
-      "tier_master",
-      "tier_grandmaster",
-      "tier_challenger"
-    ].forEach(function (key) {
+    COLOR_KEYS.forEach(function (key) {
       var el = qs(key);
       if (!el) return;
       var v = String(el.value || "").trim();
@@ -957,7 +1001,7 @@
     if (u != null && qs("user")) qs("user").value = u;
 
     var st = sp.get("style");
-    if (st === "ladder" || st === "card") {
+    if (st === "ladder" || st === "card" || st === "badge") {
       state.style = st;
       var pills = document.querySelectorAll(".pill[data-style]");
       Array.prototype.forEach.call(pills, function (b) {
@@ -993,36 +1037,24 @@
       if (sp.get("team") != null && qs("team")) qs("team").value = sp.get("team");
     }
 
-    [
-      "quality",
-      "frames",
-      "fps",
-      "bg",
-      "frame",
-      "text",
-      "accent",
-      "glow",
-      "tier_iron",
-      "tier_bronze",
-      "tier_silver",
-      "tier_gold",
-      "tier_plat",
-      "tier_emerald",
-      "tier_diamond",
-      "tier_master",
-      "tier_grandmaster",
-      "tier_challenger"
-    ].forEach(function (key) {
+    ["quality", "frames", "fps"].concat(COLOR_KEYS).forEach(function (key) {
       var v = sp.get(key);
       var el = qs(key);
       if (el && v != null) el.value = v;
     });
 
-    state.previewFormat = normalizeDemoFormat(sp.get("preview"), "svg");
     state.exportFormat = normalizeDemoFormat(sp.get("export"), "svg");
+    var raster = qs("rasterPreview");
+    var previewParam = sp.get("preview");
+    if (raster) {
+      raster.checked = state.exportFormat === "svg" && normalizeDemoFormat(previewParam, "svg") === "png";
+    }
+    state.previewFormat =
+      raster && raster.checked && state.exportFormat === "svg" ? "png" : state.exportFormat;
 
     var previewSel = qs("previewFormat");
     var exportSel = qs("exportFormat");
+    ensureExportFormatOption(state.exportFormat);
     if (previewSel) previewSel.value = state.previewFormat;
     if (exportSel) exportSel.value = state.exportFormat;
 
@@ -1080,23 +1112,7 @@
         message: "`vs` can't be the same login as the primary user."
       };
     }
-    var colorKeys = [
-      "bg",
-      "frame",
-      "text",
-      "accent",
-      "glow",
-      "tier_iron",
-      "tier_bronze",
-      "tier_silver",
-      "tier_gold",
-      "tier_plat",
-      "tier_emerald",
-      "tier_diamond",
-      "tier_master",
-      "tier_grandmaster",
-      "tier_challenger"
-    ];
+    var colorKeys = COLOR_KEYS;
     for (var i = 0; i < colorKeys.length; i++) {
       var key = colorKeys[i];
       var el = qs(key);
@@ -1145,23 +1161,7 @@
     }
 
     var themeOverrides = {};
-    [
-      "bg",
-      "frame",
-      "text",
-      "accent",
-      "glow",
-      "tier_iron",
-      "tier_bronze",
-      "tier_silver",
-      "tier_gold",
-      "tier_plat",
-      "tier_emerald",
-      "tier_diamond",
-      "tier_master",
-      "tier_grandmaster",
-      "tier_challenger"
-    ].forEach(function (k) {
+    COLOR_KEYS.forEach(function (k) {
       var el = qs(k);
       if (!el) return;
       var v = String(el.value || "").trim();
@@ -1573,31 +1573,20 @@
     var h = String(qs("height").value || "").trim();
     var wh = w && h ? ' width="' + escapeHtmlAttr(w) + '" height="' + escapeHtmlAttr(h) + '"' : "";
 
-    if (fmt === "svg" || fmt === "gif") {
-      return (
-        '<img src="' +
-        escapeHtmlAttr(url) +
-        '" alt="' +
-        alt +
-        '"' +
-        wh +
-        ' decoding="async" />'
-      );
-    }
-
-    var avif = swapRenderExtension(url, "avif");
-    var webp = swapRenderExtension(url, "webp");
-    var png = swapRenderExtension(url, "png");
+    var light = new URL(url);
+    light.searchParams.set("theme", "rift");
+    var dark = new URL(url);
+    dark.searchParams.set("theme", "assassin");
     return (
       "<picture>\n" +
-      '  <source srcset="' +
-      escapeHtmlAttr(avif) +
-      '" type="image/avif" />\n' +
-      '  <source srcset="' +
-      escapeHtmlAttr(webp) +
-      '" type="image/webp" />\n' +
+      '  <source media="(prefers-color-scheme: dark)" srcset="' +
+      escapeHtmlAttr(dark.toString()) +
+      '" />\n' +
+      '  <source media="(prefers-color-scheme: light)" srcset="' +
+      escapeHtmlAttr(light.toString()) +
+      '" />\n' +
       '  <img src="' +
-      escapeHtmlAttr(png) +
+      escapeHtmlAttr(light.toString()) +
       '" alt="' +
       alt +
       '"' +
@@ -1656,7 +1645,7 @@
         var title = "Generated snippet";
         if (id === "copyAsImageUrl") title = "Image URL";
         if (id === "copyAsMarkdown") title = "Markdown <img>";
-        if (id === "copyAsPicture") title = "<picture> snippet";
+        if (id === "copyAsPicture") title = "Dark / light snippet";
         if (id === "copyAsMetaJson") title = "Meta JSON URL";
         setSnippetPanel(title, text);
         copyText(text, b);
@@ -1718,6 +1707,45 @@
     }
   }
 
+  async function loadCatalog() {
+    try {
+      var base = getApiBase();
+      var themesRes = await fetch(base.replace(/\/+$/, "") + "/v1/themes.json");
+      if (themesRes.ok) {
+        var themesJson = await themesRes.json();
+        if (themesJson && Array.isArray(themesJson.themes) && themesJson.themes.length) {
+          THEMES = themesJson.themes.map(function (t) {
+            return { id: t.id, label: t.name || t.id, accent: t.accent || "#111111" };
+          });
+        }
+      }
+      var presetsRes = await fetch(base.replace(/\/+$/, "") + "/v1/presets.json");
+      if (presetsRes.ok) {
+        var presetsJson = await presetsRes.json();
+        if (presetsJson && Array.isArray(presetsJson.presets) && presetsJson.presets.length) {
+          PRESETS = {};
+          presetsJson.presets.forEach(function (p) {
+            PRESETS[p.id] = p;
+          });
+          var sel = qs("preset");
+          if (sel) {
+            var current = sel.value;
+            sel.innerHTML = "";
+            presetsJson.presets.forEach(function (p) {
+              var opt = document.createElement("option");
+              opt.value = p.id;
+              opt.textContent = p.label || p.id;
+              sel.appendChild(opt);
+            });
+            if (PRESETS[current]) sel.value = current;
+          }
+        }
+      }
+    } catch (_) {
+      /* keep fallback catalog */
+    }
+  }
+
   function init() {
     setPreviewState("loading");
     renderThemeChips();
@@ -1739,31 +1767,7 @@
     wireUrlTabCopyButtons();
     wireErrorPanel();
 
-    [
-      "user",
-      "vs",
-      "team",
-      "width",
-      "height",
-      "quality",
-      "frames",
-      "fps",
-      "bg",
-      "frame",
-      "text",
-      "accent",
-      "glow",
-      "tier_iron",
-      "tier_bronze",
-      "tier_silver",
-      "tier_gold",
-      "tier_plat",
-      "tier_emerald",
-      "tier_diamond",
-      "tier_master",
-      "tier_grandmaster",
-      "tier_challenger"
-    ].forEach(
+    ["user", "vs", "team", "width", "height", "quality", "frames", "fps"].concat(COLOR_KEYS).forEach(
       function (id) {
       var el = qs(id);
       if (!el) return;
@@ -1777,6 +1781,18 @@
     });
 
     qs("renderBtn").addEventListener("click", update);
+    var copyReadme = qs("copyReadmeBtn");
+    if (copyReadme) {
+      copyReadme.addEventListener("click", function () {
+        var text = buildMarkdownImgSnippet();
+        if (!text) {
+          toast("error", "Nothing to copy", "Render a card first so the embed URL is filled in.");
+          return;
+        }
+        setSnippetPanel("README snippet", text);
+        copyText(text, copyReadme);
+      });
+    }
     syncAdvancedControls();
 
     window.addEventListener("popstate", function () {
@@ -1788,6 +1804,14 @@
     });
 
     update();
+    loadCatalog().then(function () {
+      renderThemeChips();
+      try {
+        applyDemoPageFromSearch(new URLSearchParams(window.location.search));
+      } catch (_) {}
+      syncThemeChips();
+      update();
+    });
   }
 
   init();

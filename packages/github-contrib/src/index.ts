@@ -11,14 +11,18 @@ export type GithubUserProfile = {
 export type GithubContributionPayload = {
   cells: ContributionCell[];
   profile: GithubUserProfile;
+  restrictedContributionsCount?: number;
+  includesPrivate?: boolean;
 };
 
 type GraphQLRes = {
+  viewer?: { login: string } | null;
   user: {
     login: string;
     name: string | null;
     avatarUrl: string | null;
     contributionsCollection: {
+      restrictedContributionsCount?: number;
       contributionCalendar: {
         weeks: {
           contributionDays: {
@@ -54,6 +58,7 @@ async function safeText(res: Response) {
 export async function fetchGithubContributionPayload(params: {
   user: string;
   githubToken: string;
+  includePrivate?: boolean;
 }): Promise<GithubContributionPayload> {
   const user = params.user.trim();
   if (!isValidGithubLogin(user)) {
@@ -65,7 +70,32 @@ export async function fetchGithubContributionPayload(params: {
     });
   }
 
-  const query = /* GraphQL */ `
+  const includePrivate = params.includePrivate !== false;
+  const query = includePrivate
+    ? /* GraphQL */ `
+    query ($login: String!) {
+      viewer { login }
+      user(login: $login) {
+        login
+        name
+        avatarUrl
+        contributionsCollection {
+          restrictedContributionsCount
+          contributionCalendar {
+            weeks {
+              contributionDays {
+                contributionCount
+                contributionLevel
+                weekday
+                date
+              }
+            }
+          }
+        }
+      }
+    }
+  `
+    : /* GraphQL */ `
     query ($login: String!) {
       user(login: $login) {
         login
@@ -237,13 +267,20 @@ export async function fetchGithubContributionPayload(params: {
       })) as ContributionCell[]
   );
 
+  const viewerLogin = json.data.viewer?.login?.toLowerCase() ?? "";
+  const requestedLogin = (json.data.user.login || user).toLowerCase();
+  const includesPrivate = includePrivate && viewerLogin.length > 0 && viewerLogin === requestedLogin;
+  const restricted = json.data.user.contributionsCollection.restrictedContributionsCount;
+
   return {
     cells,
     profile: {
       login: json.data.user.login || user,
       name: json.data.user.name?.trim() ? json.data.user.name.trim() : null,
       avatarUrl: json.data.user.avatarUrl || null
-    }
+    },
+    ...(typeof restricted === "number" ? { restrictedContributionsCount: restricted } : {}),
+    includesPrivate
   };
 }
 

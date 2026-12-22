@@ -3,8 +3,6 @@ name: nightly
 on:
   schedule:
     - cron: "0 3 * * *" # daily at 03:00 UTC
-  push:
-    branches: ["main"]
   workflow_dispatch: {}
 
 permissions:
@@ -17,13 +15,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Generate ladder SVGs
+      - name: Generate default card themes
         uses: ./
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
             dist/lp.svg?theme=rift
             dist/lp-dark.svg?theme=assassin
+            dist/lp-badge.svg?preset=badge
 
       - name: Ensure output exists
         run: |
@@ -31,6 +30,7 @@ jobs:
           ls -la dist
           test -f dist/lp.svg
           test -f dist/lp-dark.svg
+          test -f dist/lp-badge.svg
 
       - name: Push dist/ to output branch
         uses: crazy-max/ghaction-github-pages@df5cc2bfa78282ded844b354faee141f06b41865 # v4.2.0
@@ -39,4 +39,3 @@ jobs:
           build_dir: dist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-

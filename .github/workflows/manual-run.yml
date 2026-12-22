@@ -18,26 +18,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Generate ladder SVGs
+      - name: Generate default card themes
         uses: ./
         with:
           github_user_name: ${{ inputs.github_user_name }}
           outputs: |
             dist/lp.svg?theme=rift
-            dist/lp-assassin.svg?theme=assassin
-            dist/lp-vs.svg?theme=rift&vs=torvalds
+            dist/lp-dark.svg?theme=assassin
+            dist/lp-badge.svg?preset=badge
 
       - name: Ensure output exists
         run: |
           set -euo pipefail
           ls -la dist
           test -f dist/lp.svg
-          test -f dist/lp-assassin.svg
-          test -f dist/lp-vs.svg
+          test -f dist/lp-dark.svg
+          test -f dist/lp-badge.svg
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: lp-climb-dist
           path: dist/
-

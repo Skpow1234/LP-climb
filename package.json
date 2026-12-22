@@ -7,25 +7,22 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=20",
     "bun": ">=1.1.0"
   },
   "scripts": {
     "dev": "bun --cwd packages/api run dev",
-    "build": "bun --cwd packages/api run build",
+    "build": "bun scripts/build-packages.mjs",
     "start": "bun --cwd packages/api run start",
     "lint": "bun --cwd packages/api run lint",
     "format": "bun --cwd packages/api run format",
     "demo": "bun --cwd packages/demo run dev",
-    "dev:npm": "npm --workspace packages/api run dev",
-    "build:npm": "npm --workspace packages/types run build && npm --workspace packages/core run build && npm --workspace packages/themes run build && npm --workspace packages/github-contrib run build && npm --workspace packages/svg-creator run build && npm --workspace packages/api run build && npm --workspace packages/action run build",
-    "lint:npm": "npm --workspace packages/api run lint",
-    "format:npm": "npm --workspace packages/api run format",
-    "theme-previews": "node scripts/generate-theme-previews.mjs",
-    "test": "npm --workspace packages/core run test && npm --workspace packages/svg-creator run test && npm --workspace packages/api run test && npm --workspace packages/action run test && npm --workspace packages/demo run test"
+    "theme-previews": "bun scripts/generate-theme-previews.mjs",
+    "post-deploy-check": "bun scripts/post-deploy-check.mjs",
+    "test": "bun scripts/test-packages.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",
+    "sharp": "^0.33.5",
     "vitest": "^3.2.4"
   },
   "allowScripts": {

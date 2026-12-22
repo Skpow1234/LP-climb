@@ -47,7 +47,7 @@ const RENDER_COMMON_PROPS = {
   vs: {
     ...GITHUB_LOGIN_SCHEMA,
     description:
-      "Compare mode: a second GitHub login rendered on the same ladder. Mutually exclusive with `team`. Only meaningful when `style=ladder` (silently ignored in card mode)."
+      "Compare mode: a second GitHub login rendered on the same ladder. Mutually exclusive with `team`. Requires `style=ladder`; card and badge requests that pass `vs` return 400."
   },
   team: {
     type: "string",
@@ -69,22 +69,22 @@ const RENDER_COMMON_PROPS = {
   },
   width: {
     type: "integer",
-    minimum: 500,
+    minimum: 200,
     maximum: 2000,
-    description: "Output width in pixels. Overrides `preset` if both are set."
+    description: "Output width in pixels. Card/ladder minimum is 500; badge minimum is 200. Overrides `preset` if both are set."
   },
   height: {
     type: "integer",
-    minimum: 180,
+    minimum: 40,
     maximum: 900,
-    description: "Output height in pixels. Overrides `preset` if both are set."
+    description: "Output height in pixels. Card/ladder minimum is 180; badge minimum is 40. Overrides `preset` if both are set."
   },
   style: {
     type: "string",
-    enum: ["card", "ladder"],
+    enum: ["card", "ladder", "badge"],
     default: "card",
     description:
-      "Visualization style. `card` renders the GitHub-style tier card (primary user only). `ladder` renders the horizontal climb ladder and is required for `vs` / `team` modes."
+      "Visualization style. `card` renders the GitHub-style tier card (primary user only). `badge` renders a compact tier/division/LP badge. `ladder` renders the horizontal climb ladder and is required for `vs` / `team` modes. Card `Top %` is LP-derived on the 0–3999 scale, not a GitHub-wide percentile."
   },
   // Theme overrides ("champion select") — every color is optional; when set,
   // replaces the matching key in the base theme.
@@ -221,21 +221,21 @@ export const SCHEMAS = {
     tags: ["Render"],
     summary: "Render as animated GIF",
     description:
-      "Renders N frames (default 24) at F FPS (default 12). Each frame is a full SVG→raster pass — expensive; keep dimensions modest.",
+      "Renders N frames (default 12) at F FPS (default 8). Each frame is a full SVG→raster pass — expensive; keep dimensions modest. This route uses a tighter rate limit than SVG/PNG/WebP.",
     produces: "image/gif",
     extraProps: {
       frames: {
         type: "integer",
         minimum: 6,
         maximum: 60,
-        default: 24,
+        default: 12,
         description: "Number of frames to sample across the LP timeline."
       },
       fps: {
         type: "integer",
         minimum: 4,
         maximum: 30,
-        default: 12,
+        default: 8,
         description: "Playback rate."
       }
     }
@@ -295,7 +295,7 @@ export const SCHEMAS = {
     tags: ["Ops"],
     summary: "Prometheus metrics",
     description:
-      "Text-format exposition. Includes default Node process metrics plus `http_requests_total`, `http_request_duration_seconds`, `lp_climb_cache_events_total{kind,source}`, `lp_climb_github_fetch_total{result}`."
+      "Text-format exposition. Disabled unless `METRICS_TOKEN` is set; scrapers must send `Authorization: Bearer <token>`. Includes default process metrics plus `http_requests_total`, `http_request_duration_seconds`, `lp_climb_cache_events_total{kind,source}`, `lp_climb_github_fetch_total{result}`."
   }
 } as const;
 

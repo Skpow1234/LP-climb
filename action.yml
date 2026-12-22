@@ -1,5 +1,5 @@
 name: "lp-climb"
-description: "Generate a Ranked Climb Ladder SVG from GitHub contributions"
+description: "Generate a Ranked Climb card SVG from GitHub contributions"
 author: "lp-climb"
 branding:
   icon: "activity"
@@ -25,13 +25,17 @@ inputs:
 
       supported query string options:
       - theme:   one of [rift, assassin, mage, tank, support, marksman, mono]
-      - width:   number (500..2000)
-      - height:  number (180..900)
-      - vs:      another github username for comparison
+      - preset:  one of [readme, readme-wide, readme-compact, profile, banner, badge]
+      - style:   card (default), badge, or ladder
+      - width:   number (500..2000; badge 200..800)
+      - height:  number (180..900; badge 40..160)
+      - vs:      another github username for comparison (requires style=ladder)
+      - team:    comma-separated logins (requires style=ladder)
 
       example:
         outputs: |
           dist/lp.svg?theme=rift
-          dist/lp-assassin.svg?theme=assassin&width=1000
-          dist/lp-vs.svg?theme=rift&vs=torvalds
+          dist/lp-dark.svg?theme=assassin
+          dist/lp-badge.svg?preset=badge
+          dist/lp-vs.svg?theme=rift&style=ladder&vs=torvalds
 

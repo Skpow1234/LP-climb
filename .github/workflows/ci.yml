@@ -11,38 +11,42 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       TZ: UTC
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: "22"
-          cache: "npm"
+          bun-version: "1.5.0"
 
-      - name: Install (workspaces)
-        run: npm install --workspaces --include-workspace-root
+      - name: Install
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
 
       - name: Build all packages
-        run: |
-          set -euo pipefail
-          npm --workspace packages/types run build
-          npm --workspace packages/core run build
-          npm --workspace packages/themes run build
-          npm --workspace packages/github-contrib run build
-          npm --workspace packages/svg-creator run build
-          npm --workspace packages/api run build
-          npm --workspace packages/action run build
-          npm --workspace packages/demo run build
+        run: bun run build
 
       - name: Unit tests
-        run: npm test
+        run: bun run test
+
+      - name: Raster smoke (bundled fonts)
+        run: bun --cwd packages/svg-creator run test -- src/raster.spec.ts
+
+      - name: Regenerate theme previews
+        run: bun run theme-previews
+
+      - name: Theme previews must match the renderer
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- docs/theme-previews packages/demo/public/theme-previews
 
   test-action:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: read
     env:
@@ -62,7 +66,8 @@ jobs:
           outputs: |
             dist/lp.svg?theme=rift
             dist/lp-dark.svg?theme=assassin
-            dist/lp-vs.svg?theme=rift&vs=torvalds
+            dist/lp-badge.svg?preset=badge
+            dist/lp-vs.svg?theme=rift&style=ladder&vs=torvalds
 
       - name: Ensure expected files exist
         run: |
@@ -70,5 +75,56 @@ jobs:
           ls -la dist
           test -f dist/lp.svg
           test -f dist/lp-dark.svg
+          test -f dist/lp-badge.svg
           test -f dist/lp-vs.svg
+          grep -q "<text" dist/lp.svg
+          grep -q "LP" dist/lp-badge.svg
+          grep -q "torvalds" dist/lp-vs.svg
 
+  deploy-api:
+    needs: [build, test-action]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Trigger Render deploy
+        id: deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RENDER_DEPLOY_HOOK:-}" ]; then
+            echo "RENDER_DEPLOY_HOOK is not set. Enable Render auto-deploy from main, or add the deploy hook secret."
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
+          echo "triggered=true" >> "$GITHUB_OUTPUT"
+
+      - uses: oven-sh/setup-bun@v2
+        if: steps.deploy.outputs.triggered == 'true'
+        with:
+          bun-version: "1.5.0"
+
+      - name: Install
+        if: steps.deploy.outputs.triggered == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Wait for hosted API, then check healthz / SVG / PNG / WebP
+        if: steps.deploy.outputs.triggered == 'true'
+        env:
+          LP_CLIMB_API_BASE: ${{ vars.LP_CLIMB_API_BASE }}
+        run: |
+          set -euo pipefail
+          export LP_CLIMB_API_BASE="${LP_CLIMB_API_BASE:-https://lp-climb.onrender.com}"
+          for i in $(seq 1 24); do
+            if bun run post-deploy-check; then
+              exit 0
+            fi
+            echo "post-deploy check attempt $i failed; retrying in 15s"
+            sleep 15
+          done
+          echo "post-deploy check did not pass after Render deploy"
+          exit 1
