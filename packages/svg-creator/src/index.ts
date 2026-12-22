@@ -140,12 +140,13 @@ export function renderRankedClimbSvg(p: RenderParams): string {
 export function renderLadderSvg(p: RenderParams): string {
   const W = p.width ?? 900;
   const H = p.height ?? 260;
+  const compact = H < 220 || W < 640;
 
-  const padding = 18;
-  const headerH = 58;
-  const footerH = 46;
+  const padding = compact ? 10 : 18;
+  const headerH = compact ? (p.vs ? 56 : 40) : p.vs ? 74 : 58;
+  const footerH = compact ? 22 : 46;
 
-  const ladderX0 = padding + 210;
+  const ladderX0 = padding + (compact ? 198 : 210);
   const ladderX1 = W - padding - 18;
   const ladderTop = padding + headerH;
   const ladderBottom = H - padding - footerH;
@@ -223,17 +224,24 @@ export function renderLadderSvg(p: RenderParams): string {
       const color = TEAM_MARKER_COLORS[idx % TEAM_MARKER_COLORS.length]!;
       // `forwards` holds the final keyframe so the marker rests at the
       // current-LP offset (0px from its SVG transform) once the climb plays.
-      return `.markerT${idx} .markerCore { fill: ${color}; } .markerT${idx} { filter: drop-shadow(0 0 10px ${color}); } .animT${idx} { transform-origin: 0px 0px; animation: climbT${idx} 12s linear forwards; }`;
+      return `.markerT${idx} .markerCore { fill: ${color}; } .animT${idx} { transform-origin: 0px 0px; animation: climbT${idx} 12s linear forwards; }`;
     })
     .join("\n");
 
-  const tierTicks = TIERS.map((tier) => {
+  const tierGap = (ladderBottom - ladderTop) / Math.max(1, TIERS.length - 1);
+  const tierFont = tierGap < 11 ? 8 : compact ? 9 : 10;
+  const tierTicks = TIERS.map((tier, idx) => {
     const y = roundPx(lpToY(tier.lpMin, ladderTop, ladderBottom));
     const color = p.theme.tier[tier.id];
+    const showLabel = tierGap >= 12 || idx === 0 || idx === TIERS.length - 1 || idx % 2 === 0;
     return `
       <g class="tier">
         <line x1="${ladderX0}" y1="${y}" x2="${ladderX1}" y2="${y}" stroke="${color}" stroke-opacity="0.35" stroke-width="2"/>
-        <text x="${ladderX0 - 12}" y="${y + 5}" text-anchor="end" class="tierLabel">${esc(tier.label)}</text>
+        ${
+          showLabel
+            ? `<text x="${ladderX0 - 12}" y="${y}" text-anchor="end" dominant-baseline="middle" class="tierLabel" fill="${p.theme.text}" fill-opacity="0.55" font-family="Segoe UI, Arial, sans-serif" font-size="${tierFont}" font-weight="700" letter-spacing="0.6">${esc(tier.label)}</text>`
+            : ""
+        }
       </g>
     `;
   }).join("");
@@ -244,7 +252,9 @@ export function renderLadderSvg(p: RenderParams): string {
     const a = p.stats;
     const max = a.maxDay ? `${a.maxDay.count} on ${a.maxDay.date}` : "n/a";
     const busiest = a.busiestWeekday ? `${formatWeekday(a.busiestWeekday.weekday)}` : "n/a";
-    return `Streak: ${a.currentStreakDays}d (best ${a.bestStreakDays}d) • 30d: ${a.last30DaysTotal} • Best day: ${max} • Busiest: ${busiest}`;
+    const line = `Streak: ${a.currentStreakDays}d (best ${a.bestStreakDays}d) • 30d: ${a.last30DaysTotal} • Best day: ${max} • Busiest: ${busiest}`;
+    const maxChars = Math.max(24, Math.floor((W - padding * 2 - 36) / (compact ? 7.1 : 6.6)));
+    return line.length > maxChars ? `${line.slice(0, maxChars - 1)}…` : line;
   })();
 
   const statsLine2 = (() => {
@@ -252,31 +262,25 @@ export function renderLadderSvg(p: RenderParams): string {
     const a = p.vs.stats;
     const max = a.maxDay ? `${a.maxDay.count} on ${a.maxDay.date}` : "n/a";
     const busiest = a.busiestWeekday ? `${formatWeekday(a.busiestWeekday.weekday)}` : "n/a";
-    return `VS Streak: ${a.currentStreakDays}d (best ${a.bestStreakDays}d) • 30d: ${a.last30DaysTotal} • Best day: ${max} • Busiest: ${busiest}`;
+    const line = `VS Streak: ${a.currentStreakDays}d (best ${a.bestStreakDays}d) • 30d: ${a.last30DaysTotal} • Best day: ${max} • Busiest: ${busiest}`;
+    const maxChars = Math.max(24, Math.floor((W - padding * 2 - 36) / (compact ? 7.1 : 6.6)));
+    return line.length > maxChars ? `${line.slice(0, maxChars - 1)}…` : line;
   })();
 
+  const font = `font-family="Segoe UI, Arial, sans-serif"`;
   const style = `
-    :root{
-      --bg:${p.theme.bg};
-      --frame:${p.theme.frame};
-      --text:${p.theme.text};
-      --accent:${p.theme.accent};
-      --glow:${p.theme.glow};
-    }
-    .frame{ fill: var(--bg); stroke: var(--frame); stroke-width: 2; }
-    .title{ fill: var(--text); font: 700 16px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial; letter-spacing: 0.4px; }
-    .sub{ fill: rgba(255,255,255,0.72); font: 500 12px/1.2 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    .tierLabel{ fill: rgba(255,255,255,0.55); font: 700 10px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; letter-spacing: 0.8px; }
-    .lpBox{ fill: rgba(255,255,255,0.04); stroke: rgba(255,255,255,0.10); stroke-width: 1; }
-    .lpText{ fill: var(--text); font: 800 14px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    .lpSmall{ fill: rgba(255,255,255,0.65); font: 600 11px/1 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
-    .ladderRail{ stroke: rgba(255,255,255,0.08); stroke-width: 10; stroke-linecap: round; }
-    .ladderInner{ stroke: rgba(255,255,255,0.10); stroke-width: 2; stroke-linecap: round; }
-    .marker{ filter: drop-shadow(0 0 10px var(--glow)); }
-    .markerCore{ fill: var(--accent); }
-    .markerRing{ fill: none; stroke: rgba(255,255,255,0.55); stroke-width: 1.5; }
-    .marker2 .markerCore{ fill: rgba(255,255,255,0.88); }
-    .marker2{ filter: drop-shadow(0 0 10px rgba(255,255,255,0.22)); }
+    .frame{ fill: ${p.theme.bg}; stroke: ${p.theme.frame}; stroke-width: 1.5; }
+    .title{ fill: ${p.theme.text}; font: 700 ${compact ? 14 : 16}px/1.2 Segoe UI, Arial, sans-serif; letter-spacing: 0.2px; }
+    .sub{ fill: ${p.theme.text}; fill-opacity: 0.72; font: 500 ${compact ? 10 : 12}px/1.2 Segoe UI, Arial, sans-serif; }
+    .tierLabel{ fill: ${p.theme.text}; fill-opacity: 0.55; font: 700 ${tierFont}px/1 Segoe UI, Arial, sans-serif; letter-spacing: 0.6px; }
+    .lpBox{ fill: rgba(255,255,255,0.04); stroke: ${p.theme.frame}; stroke-width: 1; }
+    .lpText{ fill: ${p.theme.text}; font: 800 ${compact ? 13 : 14}px/1 Segoe UI, Arial, sans-serif; }
+    .lpSmall{ fill: ${p.theme.text}; fill-opacity: 0.65; font: 600 11px/1 Segoe UI, Arial, sans-serif; }
+    .ladderRail{ stroke: ${p.theme.frame}; stroke-width: 8; stroke-linecap: round; }
+    .ladderInner{ stroke: ${p.theme.text}; stroke-opacity: 0.12; stroke-width: 2; stroke-linecap: round; }
+    .markerCore{ fill: ${p.theme.accent}; }
+    .markerRing{ fill: none; stroke: ${p.theme.text}; stroke-opacity: 0.55; stroke-width: 1.5; }
+    .marker2 .markerCore{ fill: ${p.theme.text}; fill-opacity: 0.88; }
 
     @keyframes climb { ${keyframes} }
     @keyframes climb2 { ${keyframes2} }
@@ -334,10 +338,10 @@ export function renderLadderSvg(p: RenderParams): string {
       const y = padding + headerH + 52 + idx * (teamBadgeHeight + teamBadgeGap);
       const color = TEAM_MARKER_COLORS[idx % TEAM_MARKER_COLORS.length]!;
       return `<g transform="translate(${padding + 16}, ${y})">
-    <rect width="170" height="${teamBadgeHeight}" rx="8" class="lpBox"/>
-    <rect x="8" y="${teamBadgeHeight / 2 - 5}" width="10" height="10" rx="2" fill="${color}"/>
-    <text x="24" y="${teamBadgeHeight / 2 + 4}" class="lpSmall" font-weight="700">${esc(lp)}</text>
-    <text x="74" y="${teamBadgeHeight / 2 + 4}" class="lpSmall">${esc(m.user)}</text>
+    <rect width="170" height="${teamBadgeHeight}" rx="4" class="lpBox" fill="rgba(255,255,255,0.04)" stroke="${p.theme.frame}" stroke-width="1"/>
+    <rect x="8" y="${teamBadgeHeight / 2 - 5}" width="10" height="10" rx="1" fill="${color}"/>
+    <text x="24" y="${teamBadgeHeight / 2}" class="lpSmall" fill="${p.theme.text}" fill-opacity="0.65" ${font} font-size="11" font-weight="700" dominant-baseline="middle">${esc(lp)}</text>
+    <text x="74" y="${teamBadgeHeight / 2}" class="lpSmall" fill="${p.theme.text}" fill-opacity="0.65" ${font} font-size="11" font-weight="600" dominant-baseline="middle">${esc(m.user)}</text>
   </g>`;
     })
     .join("\n  ");
@@ -359,62 +363,65 @@ export function renderLadderSvg(p: RenderParams): string {
       const my = hasStatic ? staticY : baseY;
       const cls = hasStatic ? `marker markerT${idx}` : `marker markerT${idx} animT${idx}`;
       return `<g transform="translate(${mx}, ${my})" class="${cls}">
-    <circle cx="0" cy="0" r="6.5" class="markerCore"/>
-    <circle cx="0" cy="0" r="10" class="markerRing"/>
+    <circle cx="0" cy="0" r="6.5" class="markerCore" fill="${TEAM_MARKER_COLORS[idx % TEAM_MARKER_COLORS.length]}"/>
+    <circle cx="0" cy="0" r="10" class="markerRing" fill="none" stroke="${p.theme.text}" stroke-opacity="0.55" stroke-width="1.5"/>
   </g>`;
     })
     .join("\n  ");
 
   const footer = `
-    <g transform="translate(${padding}, ${H - padding - 10})">
-      <text class="sub">lp-climb • data: GitHub contributions • theme: ${esc(p.theme.name)}</text>
+    <g transform="translate(${padding + 16}, ${H - padding - (compact ? 8 : 12)})">
+      <text class="sub" fill="${p.theme.text}" fill-opacity="0.72" ${font} font-size="${compact ? 10 : 12}" font-weight="500">lp-climb • data: GitHub contributions • theme: ${esc(p.theme.name)}</text>
     </g>
   `;
+
+  const badgeH = compact ? 38 : 44;
+  const titleY = padding + (compact ? 16 : 20);
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Ranked climb ladder for ${esc(title)}">
   <style><![CDATA[${fullStyle}]]></style>
 
-  <rect x="${padding}" y="${padding}" width="${W - padding * 2}" height="${H - padding * 2}" rx="16" class="frame"/>
+  <rect x="${padding}" y="${padding}" width="${W - padding * 2}" height="${H - padding * 2}" rx="10" class="frame" fill="${p.theme.bg}" stroke="${p.theme.frame}" stroke-width="1.5"/>
 
-  <g transform="translate(${padding + 16}, ${padding + 20})">
-    <text class="title">${esc(title)} • Ranked Climb</text>
-    <text class="sub" y="22">${esc(statsLine)}</text>
-    ${p.vs ? `<text class="sub" y="40">${esc(statsLine2)}</text>` : ""}
+  <g transform="translate(${padding + 16}, ${titleY})">
+    <text class="title" fill="${p.theme.text}" ${font} font-size="${compact ? 14 : 16}" font-weight="700">${esc(title)} • Ranked Climb</text>
+    <text class="sub" y="${compact ? 16 : 22}" fill="${p.theme.text}" fill-opacity="0.72" ${font} font-size="${compact ? 10 : 12}" font-weight="500">${esc(statsLine)}</text>
+    ${p.vs ? `<text class="sub" y="${compact ? 30 : 40}" fill="${p.theme.text}" fill-opacity="0.72" ${font} font-size="${compact ? 10 : 12}" font-weight="500">${esc(statsLine2)}</text>` : ""}
   </g>
 
   <g>
-    <line x1="${ladderX0}" y1="${ladderTop}" x2="${ladderX0}" y2="${ladderBottom}" class="ladderRail"/>
-    <line x1="${ladderX0}" y1="${ladderTop}" x2="${ladderX0}" y2="${ladderBottom}" class="ladderInner"/>
+    <line x1="${ladderX0}" y1="${ladderTop}" x2="${ladderX0}" y2="${ladderBottom}" class="ladderRail" stroke="${p.theme.frame}" stroke-width="8" stroke-linecap="round"/>
+    <line x1="${ladderX0}" y1="${ladderTop}" x2="${ladderX0}" y2="${ladderBottom}" class="ladderInner" stroke="${p.theme.text}" stroke-opacity="0.12" stroke-width="2" stroke-linecap="round"/>
     ${tierTicks}
   </g>
 
   <g transform="translate(${padding + 16}, ${padding + headerH})">
-    <rect width="170" height="44" rx="10" class="lpBox"/>
-    <text x="14" y="27" class="lpText">${esc(lpLabel)}</text>
-    <text x="14" y="40" class="lpSmall">${esc(p.user)}</text>
+    <rect width="${compact ? 156 : 170}" height="${badgeH}" rx="4" class="lpBox" fill="rgba(255,255,255,0.04)" stroke="${p.theme.frame}" stroke-width="1"/>
+    <text x="14" y="${compact ? 16 : 18}" class="lpText" fill="${p.theme.text}" ${font} font-size="${compact ? 13 : 14}" font-weight="800">${esc(lpLabel)}</text>
+    <text x="14" y="${compact ? 30 : 34}" class="lpSmall" fill="${p.theme.text}" fill-opacity="0.65" ${font} font-size="11" font-weight="600">${esc(p.user)}</text>
   </g>
 
   ${
     p.vs
-      ? `<g transform="translate(${padding + 16}, ${padding + headerH + 52})">
-    <rect width="170" height="44" rx="10" class="lpBox"/>
-    <text x="14" y="27" class="lpText">${esc(lpLabel2)}</text>
-    <text x="14" y="40" class="lpSmall">${esc(p.vs.user)}</text>
+      ? `<g transform="translate(${padding + 16}, ${padding + headerH + badgeH + 8})">
+    <rect width="${compact ? 156 : 170}" height="${badgeH}" rx="4" class="lpBox" fill="rgba(255,255,255,0.04)" stroke="${p.theme.frame}" stroke-width="1"/>
+    <text x="14" y="${compact ? 16 : 18}" class="lpText" fill="${p.theme.text}" ${font} font-size="${compact ? 13 : 14}" font-weight="800">${esc(lpLabel2)}</text>
+    <text x="14" y="${compact ? 30 : 34}" class="lpSmall" fill="${p.theme.text}" fill-opacity="0.65" ${font} font-size="11" font-weight="600">${esc(p.vs.user)}</text>
   </g>`
       : ""
   }
 
   <g transform="translate(${markerX}, ${markerYA})" class="${markerClassA}">
-    <circle cx="0" cy="0" r="7.5" class="markerCore"/>
-    <circle cx="0" cy="0" r="11" class="markerRing"/>
+    <circle cx="0" cy="0" r="7.5" class="markerCore" fill="${p.theme.accent}"/>
+    <circle cx="0" cy="0" r="11" class="markerRing" fill="none" stroke="${p.theme.text}" stroke-opacity="0.55" stroke-width="1.5"/>
   </g>
 
   ${
     p.vs
       ? `<g transform="translate(${markerX2}, ${markerYB})" class="${markerClassB}">
-    <circle cx="0" cy="0" r="6.5" class="markerCore"/>
-    <circle cx="0" cy="0" r="10" class="markerRing"/>
+    <circle cx="0" cy="0" r="6.5" class="markerCore" fill="${p.theme.text}" fill-opacity="0.88"/>
+    <circle cx="0" cy="0" r="10" class="markerRing" fill="none" stroke="${p.theme.text}" stroke-opacity="0.55" stroke-width="1.5"/>
   </g>`
       : ""
   }

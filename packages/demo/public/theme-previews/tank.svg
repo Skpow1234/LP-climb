@@ -26,70 +26,70 @@
        @media (prefers-reduced-motion: reduce) { .barFillAnim { animation: none; transform: none; } }
   ]]></style>
   <defs>
-    <clipPath id="avthemepreview"><circle cx="52" cy="48" r="27"/></clipPath>
+    <clipPath id="avthemepreview"><circle cx="52" cy="60" r="27"/></clipPath>
   </defs>
 
   <rect x="8" y="8" width="884" height="244" rx="14" class="frame" fill="#070B08" stroke="#1F2A1C" stroke-width="1.5"/>
 
   <g class="avatar">
-    <circle cx="52" cy="48" r="28" class="avatarBg" fill="rgba(255,255,255,0.06)"/>
-    <text x="52" y="55" class="avatarLetter" fill="#51D26B" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" text-anchor="middle">T</text>
-    <circle cx="52" cy="48" r="28" class="avatarRing" fill="none" stroke="#51D26B" stroke-width="2"/>
+    <circle cx="52" cy="60" r="28" class="avatarBg" fill="rgba(255,255,255,0.06)"/>
+    <text x="52" y="60" class="avatarLetter" fill="#51D26B" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" text-anchor="middle" dominant-baseline="middle">T</text>
+    <circle cx="52" cy="60" r="28" class="avatarRing" fill="none" stroke="#51D26B" stroke-width="2"/>
   </g>
 
   <g class="identity">
-    <text x="94" y="36" class="name" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">theme-preview</text>
-    <text x="94" y="54" class="handle" fill="rgba(230,237,243,0.62)" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500">@theme-preview</text>
-    <text x="94" y="72" class="topPct" fill="#51D26B" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700">Top 1%</text>
-    <text x="158" y="72" class="promo" fill="rgba(230,237,243,0.55)" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500">MAX</text>
+    <text x="94" y="43" class="name" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700" dominant-baseline="middle">theme-preview</text>
+    <text x="94" y="60" class="handle" fill="rgba(230,237,243,0.62)" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" dominant-baseline="middle">@theme-preview</text>
+    <text x="94" y="77" class="topPct" fill="#51D26B" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" dominant-baseline="middle">Top 1%</text>
+    <text x="158" y="77" class="promo" fill="rgba(230,237,243,0.55)" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="500" dominant-baseline="middle">MAX</text>
   </g>
 
   <g class="hexBadge">
-    <text x="844" y="20" class="tierName" fill="#FFE08A" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="1.1" text-anchor="middle">CHALLENGER</text>
-    <path d="M 844,26 L 871.713,42 L 871.713,74 L 844,90 L 816.287,74 L 816.287,42 Z" class="hexFill" fill="rgba(0,0,0,0.18)" stroke="#FFE08A" stroke-width="2.4"/>
-    <text x="844" y="65" class="division" fill="#FFE08A" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" text-anchor="middle">I</text>
+    <text x="842" y="20" class="tierName" fill="#FFE08A" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="800" letter-spacing="1.1" text-anchor="middle">CHALLENGER</text>
+    <path d="M 842,28 L 869.713,44 L 869.713,76 L 842,92 L 814.287,76 L 814.287,44 Z" class="hexFill" fill="rgba(0,0,0,0.18)" stroke="#FFE08A" stroke-width="2.4"/>
+    <text x="842" y="60" class="division" fill="#FFE08A" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="800" text-anchor="middle" dominant-baseline="middle">I</text>
   </g>
 
   
   <g class="row row0">
-    <g transform="translate(30, 116)" class="rowIcon"><circle cx="0" cy="0" r="2.4" class="iconFill" fill="#e3b341"/><circle cx="0" cy="0" r="6.1" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <text x="44" y="120.55" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Commits</text>
-    <rect x="132" y="112" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
-    <rect x="132" y="112" width="622" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0s"/>
-    <text x="808" y="120.55" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end">3.1k</text>
-    <text x="878" y="120.55" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">100</tspan> / 100</text>
+    <g transform="translate(30, 118)" class="rowIcon"><circle cx="0" cy="0" r="2.4" class="iconFill" fill="#e3b341"/><circle cx="0" cy="0" r="6.1" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text x="44" y="118" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" dominant-baseline="middle">Commits</text>
+    <rect x="132" y="114" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
+    <rect x="132" y="114" width="622" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0s"/>
+    <text x="808" y="118" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" dominant-baseline="middle">3.1k</text>
+    <text x="878" y="118" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">100</tspan> / 100</text>
   </g>
   <g class="row row1">
-    <g transform="translate(30, 142)" class="rowIcon"><path d="M 0 -7 C 3 -3 5 -1 5 2 C 5 5 2.5 7 0 7 C -2.5 7 -5 5 -5 2 C -5 0 -3 -2 -1.5 -1 C -2 -3 -1 -5 0 -7 Z" class="iconFill" fill="#e3b341"/></g>
-    <text x="44" y="146.55" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Streak</text>
-    <rect x="132" y="138" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
-    <rect x="132" y="138" width="80.86" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.07s"/>
-    <text x="808" y="146.55" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end">13d</text>
-    <text x="878" y="146.55" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">13</tspan> / 100</text>
+    <g transform="translate(30, 144)" class="rowIcon"><path d="M 0 -7 C 3 -3 5 -1 5 2 C 5 5 2.5 7 0 7 C -2.5 7 -5 5 -5 2 C -5 0 -3 -2 -1.5 -1 C -2 -3 -1 -5 0 -7 Z" class="iconFill" fill="#e3b341"/></g>
+    <text x="44" y="144" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" dominant-baseline="middle">Streak</text>
+    <rect x="132" y="140" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
+    <rect x="132" y="140" width="80.86" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.07s"/>
+    <text x="808" y="144" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" dominant-baseline="middle">13d</text>
+    <text x="878" y="144" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">13</tspan> / 100</text>
   </g>
   <g class="row row2">
-    <g transform="translate(30, 168)" class="rowIcon"><path d="M 0,-6 L 1.481,-2.039 L 5.706,-1.854 L 2.397,0.779 L 3.527,4.854 L 0,2.52 L -3.527,4.854 L -2.397,0.779 L -5.706,-1.854 L -1.481,-2.039 Z" class="iconFill" fill="#e3b341"/></g>
-    <text x="44" y="172.55" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Best</text>
-    <rect x="132" y="164" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
-    <rect x="132" y="164" width="87.08" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.14s"/>
-    <text x="808" y="172.55" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end">29d</text>
-    <text x="878" y="172.55" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">14</tspan> / 100</text>
+    <g transform="translate(30, 170)" class="rowIcon"><path d="M 0,-6 L 1.481,-2.039 L 5.706,-1.854 L 2.397,0.779 L 3.527,4.854 L 0,2.52 L -3.527,4.854 L -2.397,0.779 L -5.706,-1.854 L -1.481,-2.039 Z" class="iconFill" fill="#e3b341"/></g>
+    <text x="44" y="170" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" dominant-baseline="middle">Best</text>
+    <rect x="132" y="166" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
+    <rect x="132" y="166" width="87.08" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.14s"/>
+    <text x="808" y="170" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" dominant-baseline="middle">29d</text>
+    <text x="878" y="170" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">14</tspan> / 100</text>
   </g>
   <g class="row row3">
-    <g transform="translate(30, 194)" class="rowIcon"><rect x="-6" y="-5" width="12" height="11" rx="1.5" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="-6" y="-5" width="12" height="3" class="iconFill" fill="#e3b341"/><rect x="-4" y="-7" width="1.4" height="3" class="iconFill" fill="#e3b341"/><rect x="2.6" y="-7" width="1.4" height="3" class="iconFill" fill="#e3b341"/></g>
-    <text x="44" y="198.55" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">30d</text>
-    <rect x="132" y="190" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
-    <rect x="132" y="190" width="622" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.21s"/>
-    <text x="808" y="198.55" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end">255</text>
-    <text x="878" y="198.55" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">100</tspan> / 100</text>
+    <g transform="translate(30, 196)" class="rowIcon"><rect x="-6" y="-5" width="12" height="11" rx="1.5" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="-6" y="-5" width="12" height="3" class="iconFill" fill="#e3b341"/><rect x="-4" y="-7" width="1.4" height="3" class="iconFill" fill="#e3b341"/><rect x="2.6" y="-7" width="1.4" height="3" class="iconFill" fill="#e3b341"/></g>
+    <text x="44" y="196" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" dominant-baseline="middle">30d</text>
+    <rect x="132" y="192" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
+    <rect x="132" y="192" width="622" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.21s"/>
+    <text x="808" y="196" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" dominant-baseline="middle">255</text>
+    <text x="878" y="196" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">100</tspan> / 100</text>
   </g>
   <g class="row row4">
-    <g transform="translate(30, 220)" class="rowIcon"><circle cx="0" cy="0" r="6.1" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -3.4 L 0 0.4 L 2.6 2.2" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-    <text x="44" y="224.55" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600">Best day</text>
-    <rect x="132" y="216" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
-    <rect x="132" y="216" width="622" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.28s"/>
-    <text x="808" y="224.55" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end">42</text>
-    <text x="878" y="224.55" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">100</tspan> / 100</text>
+    <g transform="translate(30, 222)" class="rowIcon"><circle cx="0" cy="0" r="6.1" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M 0 -3.4 L 0 0.4 L 2.6 2.2" class="iconStroke" fill="none" stroke="#e3b341" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <text x="44" y="222" class="rowLabel" fill="rgba(230,237,243,0.88)" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" dominant-baseline="middle">Best day</text>
+    <rect x="132" y="218" width="622" height="8" rx="4" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
+    <rect x="132" y="218" width="622" height="8" rx="4" class="barFill barFillAnim" fill="#51D26B" style="animation-delay:0.28s"/>
+    <text x="808" y="222" class="rowValue" fill="#E6F3E3" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end" dominant-baseline="middle">42</text>
+    <text x="878" y="222" class="rowScore" fill="rgba(230,237,243,0.42)" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">100</tspan> / 100</text>
   </g>
 
   <text x="878" y="248" class="footer" fill="rgba(230,237,243,0.38)" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="500" text-anchor="end">lp-climb</text>

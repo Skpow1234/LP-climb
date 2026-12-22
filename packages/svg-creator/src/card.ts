@@ -192,24 +192,25 @@ export function renderProfileCardSvg(p: RenderParams): string {
   const clipId = `av${p.user.replace(/[^a-zA-Z0-9]/g, "") || "user"}`;
 
   const avatarR = tight ? 18 : compact ? 22 : 28;
-  const headerTop = tight ? 14 : compact ? 16 : 20;
+  const hexR = tight ? 18 : compact ? 24 : 32;
+  const tierFont = tight ? 8 : compact ? 10 : 11;
+  const tierTracking = tight ? 0.35 : 1.1;
+  const headerTop = tight ? 16 : compact ? 18 : 22;
   const avatarCx = padX + avatarR + 2;
-  const avatarCy = headerTop + avatarR;
+  // Keep the hex badge, avatar, and identity block on one shared vertical center.
+  const avatarCy = Math.max(headerTop + avatarR, innerY + 12 + hexR + 8);
+  const hexCx = W - padX - hexR - (tight ? 12 : 4);
+  const hexCy = avatarCy;
+  const tierNameY = hexCy - hexR - (tight ? 6 : 8);
+  const tierLabelW = prog.tierLabel.length * (tierFont * 0.64 + tierTracking);
+  const tierNameX = Math.min(hexCx, W - 10 - tierLabelW / 2);
 
   const identityX = avatarCx + avatarR + (tight ? 10 : compact ? 12 : 14);
   const nameSize = tight ? 14 : compact ? 16 : 18;
-  const nameY = headerTop + (tight ? 12 : compact ? 14 : 16);
-  const handleY = nameY + (tight ? 14 : compact ? 16 : 18);
-  const metaY = handleY + (tight ? 14 : compact ? 16 : 18);
-
-  const hexR = tight ? 18 : compact ? 24 : 32;
-  const hexCx = W - padX - hexR - (tight ? 12 : 2);
-  const hexCy = Math.max(avatarCy + (tight ? 6 : 8), innerY + hexR + (tight ? 14 : 18));
-  const tierNameY = Math.max(innerY + 12, hexCy - hexR - (tight ? 5 : 8));
-  const tierFont = tight ? 8 : compact ? 10 : 11;
-  const tierTracking = tight ? 0.35 : 1.1;
-  const tierLabelW = prog.tierLabel.length * (tierFont * 0.64 + tierTracking);
-  const tierNameX = Math.min(hexCx, W - 10 - tierLabelW / 2);
+  const lineGap = tight ? 13 : compact ? 15 : 17;
+  const nameY = avatarCy - lineGap;
+  const handleY = avatarCy;
+  const metaY = avatarCy + lineGap;
 
   const hexLeft = hexCx - hexR;
   const identityMax = Math.max(8, hexLeft - identityX - 10);
@@ -258,15 +259,14 @@ export function renderProfileCardSvg(p: RenderParams): string {
       const rowCy = y + rowH / 2;
       const fillW = roundPx((barTrackW * m.score * animProgress) / 100);
       const animStyle = hasStatic ? "" : ` style="animation-delay:${(i * 70) / 1000}s"`;
-      const textY = rowCy + labelSize * 0.35;
       return `
   <g class="row row${i}">
     <g transform="translate(${padX + 8}, ${rowCy})" class="rowIcon">${metricIcon(m.icon, iconColor)}</g>
-    <text x="${labelX}" y="${textY}" class="rowLabel" fill="rgba(230,237,243,0.88)" ${font} font-size="${labelSize}" font-weight="600">${esc(m.label)}</text>
+    <text x="${labelX}" y="${rowCy}" class="rowLabel" fill="rgba(230,237,243,0.88)" ${font} font-size="${labelSize}" font-weight="600" dominant-baseline="middle">${esc(m.label)}</text>
     <rect x="${barLeft}" y="${rowCy - barH / 2}" width="${barTrackW}" height="${barH}" rx="${barH / 2}" class="barTrack" fill="rgba(56, 62, 92, 0.72)"/>
     <rect x="${barLeft}" y="${rowCy - barH / 2}" width="${fillW}" height="${barH}" rx="${barH / 2}" class="barFill ${hasStatic ? "" : "barFillAnim"}" fill="${accent}"${animStyle}/>
-    <text x="${valueX}" y="${textY}" class="rowValue" fill="${p.theme.text}" ${font} font-size="${labelSize}" font-weight="700" text-anchor="end">${esc(m.value)}</text>
-    <text x="${scoreX}" y="${textY}" class="rowScore" fill="rgba(230,237,243,0.42)" ${font} font-size="${tight ? 9 : compact ? 10 : 11}" font-weight="600" text-anchor="end"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">${m.score}</tspan> / 100</text>
+    <text x="${valueX}" y="${rowCy}" class="rowValue" fill="${p.theme.text}" ${font} font-size="${labelSize}" font-weight="700" text-anchor="end" dominant-baseline="middle">${esc(m.value)}</text>
+    <text x="${scoreX}" y="${rowCy}" class="rowScore" fill="rgba(230,237,243,0.42)" ${font} font-size="${tight ? 9 : compact ? 10 : 11}" font-weight="600" text-anchor="end" dominant-baseline="middle"><tspan class="rowScoreNum" fill="#e3b341" font-weight="800">${m.score}</tspan> / 100</text>
   </g>`;
     })
     .join("");
@@ -306,7 +306,7 @@ export function renderProfileCardSvg(p: RenderParams): string {
   const avatarHref = p.avatarHref?.trim() || "";
   const avatarImg = avatarHref
     ? `<image href="${esc(avatarHref)}" x="${avatarCx - avatarR}" y="${avatarCy - avatarR}" width="${avatarR * 2}" height="${avatarR * 2}" clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid slice"/>`
-    : `<text x="${avatarCx}" y="${avatarCy + (tight ? 5 : compact ? 6 : 7)}" class="avatarLetter" fill="${accent}" ${font} font-size="${tight ? 14 : compact ? 16 : 20}" font-weight="800" text-anchor="middle">${esc(avatarInitial)}</text>`;
+    : `<text x="${avatarCx}" y="${avatarCy}" class="avatarLetter" fill="${accent}" ${font} font-size="${tight ? 14 : compact ? 16 : 20}" font-weight="800" text-anchor="middle" dominant-baseline="middle">${esc(avatarInitial)}</text>`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">
@@ -324,20 +324,20 @@ export function renderProfileCardSvg(p: RenderParams): string {
   </g>
 
   <g class="identity">
-    <text x="${identityX}" y="${nameY}" class="name" fill="${nameColor}" ${font} font-size="${nameSize}" font-weight="700">${esc(displayName)}</text>
-    <text x="${identityX}" y="${handleY}" class="handle" fill="rgba(230,237,243,0.62)" ${font} font-size="${compact ? 11 : 12}" font-weight="500">${esc(handle)}</text>
-    <text x="${identityX}" y="${metaY}" class="topPct" fill="${accent}" ${font} font-size="${compact ? 11 : 12}" font-weight="700">${esc(topPctLabel)}</text>
-    <text x="${promoX}" y="${metaY}" class="promo" fill="rgba(230,237,243,0.55)" ${font} font-size="${compact ? 11 : 12}" font-weight="500">${esc(promo)}</text>
+    <text x="${identityX}" y="${nameY}" class="name" fill="${nameColor}" ${font} font-size="${nameSize}" font-weight="700" dominant-baseline="middle">${esc(displayName)}</text>
+    <text x="${identityX}" y="${handleY}" class="handle" fill="rgba(230,237,243,0.62)" ${font} font-size="${compact ? 11 : 12}" font-weight="500" dominant-baseline="middle">${esc(handle)}</text>
+    <text x="${identityX}" y="${metaY}" class="topPct" fill="${accent}" ${font} font-size="${compact ? 11 : 12}" font-weight="700" dominant-baseline="middle">${esc(topPctLabel)}</text>
+    <text x="${promoX}" y="${metaY}" class="promo" fill="rgba(230,237,243,0.55)" ${font} font-size="${compact ? 11 : 12}" font-weight="500" dominant-baseline="middle">${esc(promo)}</text>
   </g>
 
   <g class="hexBadge">
     <text x="${tierNameX}" y="${tierNameY}" class="tierName" fill="${tierColor}" ${font} font-size="${tierFont}" font-weight="800" letter-spacing="${tierTracking}" text-anchor="middle">${esc(prog.tierLabel)}</text>
     <path d="${hexOuter}" class="hexFill" fill="rgba(0,0,0,0.18)" stroke="${tierColor}" stroke-width="2.4"/>
-    <text x="${hexCx}" y="${hexCy + (tight ? 5 : compact ? 6 : 7)}" class="division" fill="${tierColor}" ${font} font-size="${tight ? 14 : compact ? 16 : 20}" font-weight="800" text-anchor="middle">${esc(prog.division)}</text>
+    <text x="${hexCx}" y="${hexCy}" class="division" fill="${tierColor}" ${font} font-size="${tight ? 14 : compact ? 16 : 20}" font-weight="800" text-anchor="middle" dominant-baseline="middle">${esc(prog.division)}</text>
   </g>
 
   ${barsSvg}
 
-  <text x="${W - padX}" y="${footerY}" class="footer" fill="rgba(230,237,243,0.38)" ${font} font-size="10" font-weight="500" text-anchor="end">lp-climb</text>
+  <text x="${scoreX}" y="${footerY}" class="footer" fill="rgba(230,237,243,0.38)" ${font} font-size="10" font-weight="500" text-anchor="end">lp-climb</text>
 </svg>`;
 }
