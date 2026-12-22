@@ -1,9 +1,8 @@
 // Minimal ambient types for `gifenc` (no bundled .d.ts upstream).
 // Only declares the surface we use in the GIF renderer.
 //
-// `gifenc` is published as CommonJS, so Node's ESM loader can only expose its
-// `module.exports` as a default import. We declare both the default and named
-// exports for type-level compatibility; runtime code imports the default.
+// `gifenc` publishes CJS and ESM builds. Runtime code uses named imports,
+// which both builds expose (`GIFEncoder`, `quantize`, `applyPalette`).
 declare module "gifenc" {
   export type Palette = number[][];
 

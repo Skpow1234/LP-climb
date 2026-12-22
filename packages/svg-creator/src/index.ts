@@ -2,10 +2,10 @@ import type { ContributionCell, ContributionStats, Theme } from "@lp-climb/types
 import { computeLpTimeline, TIERS } from "@lp-climb/core";
 import type { LpTimelinePoint } from "@lp-climb/core";
 import { Resvg } from "@resvg/resvg-js";
-// `gifenc` ships as CommonJS (no `exports` ESM condition) so Node's native
-// ESM loader cannot reliably extract named bindings at runtime. We import the
-// default (CJS `module.exports`) object and destructure it at module scope.
-import gifenc from "gifenc";
+// gifenc publishes both CJS (`main`) and ESM (`module`) builds. The ESM
+// default export is the GIFEncoder function itself, so destructuring a
+// default import fails under Bun. Named imports work for both builds.
+import { GIFEncoder, applyPalette, quantize } from "gifenc";
 import sharp from "sharp";
 import { renderProfileCardSvg } from "./card.js";
 import { renderBadgeSvg } from "./badge.js";
@@ -14,8 +14,6 @@ import { resvgFontOptions } from "./fonts.js";
 export { renderProfileCardSvg } from "./card.js";
 export { renderBadgeSvg } from "./badge.js";
 export { FONT_FAMILY, FONT_STACK } from "./fonts.js";
-
-const { GIFEncoder, quantize, applyPalette } = gifenc;
 
 export type TeamMember = {
   user: string;

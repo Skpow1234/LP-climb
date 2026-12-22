@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { computeStats } from "@lp-climb/core";
 import type { ContributionCell } from "@lp-climb/types";
 import { THEMES } from "@lp-climb/themes";
-import { renderRankedClimbPng, renderRankedClimbWebp } from "./index.js";
+import { renderRankedClimbGif, renderRankedClimbPng, renderRankedClimbWebp } from "./index.js";
 import { resolveFontFiles } from "./fonts.js";
 
 function makeSyntheticCells(): ContributionCell[] {
@@ -62,5 +62,24 @@ describe("raster labels", () => {
     const nameBand = { left: 90, top: 28, width: 280, height: 56 };
     expect(await distinctColors(png, nameBand)).toBeGreaterThan(8);
     expect(await distinctColors(webp, nameBand)).toBeGreaterThan(8);
+  });
+
+  it("encodes an animated GIF under the current runtime", () => {
+    const cells = makeSyntheticCells();
+    const stats = computeStats(cells);
+    const gif = renderRankedClimbGif(
+      {
+        user: "octocat",
+        displayName: "The Octocat",
+        cells,
+        stats,
+        theme: THEMES.rift,
+        style: "badge"
+      },
+      { frames: 6, fps: 8 }
+    );
+
+    expect(gif.subarray(0, 6).toString("ascii")).toBe("GIF89a");
+    expect(gif.length).toBeGreaterThan(100);
   });
 });

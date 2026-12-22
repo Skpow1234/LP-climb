@@ -33,7 +33,7 @@ jobs:
       - name: Unit tests
         run: bun run test
 
-      - name: Raster smoke (bundled fonts)
+      - name: Raster smoke (bundled fonts + GIF)
         run: bun --cwd packages/svg-creator run test -- src/raster.spec.ts
 
       - name: Regenerate theme previews
@@ -112,7 +112,7 @@ jobs:
         if: steps.deploy.outputs.triggered == 'true'
         run: bun install --frozen-lockfile
 
-      - name: Wait for hosted API, then check healthz / SVG / PNG / WebP
+      - name: Wait for hosted API, then check healthz / SVG / PNG / WebP / GIF
         if: steps.deploy.outputs.triggered == 'true'
         env:
           LP_CLIMB_API_BASE: ${{ vars.LP_CLIMB_API_BASE }}

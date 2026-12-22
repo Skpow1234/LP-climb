@@ -54,6 +54,10 @@ assert(webp.res.ok, `webp render failed: ${webp.res.status}`);
 assert(webp.buf.subarray(0, 4).toString("ascii") === "RIFF", "webp magic missing");
 assert((await distinctColors(webp.buf, nameBand)) > 8, "webp name band looks unlabeled (fonts missing?)");
 
+const gif = await fetchBuf(`/v1/render.gif?user=${encodeURIComponent(user)}&theme=rift&preset=badge&frames=6&fps=8`);
+assert(gif.res.ok, `gif render failed: ${gif.res.status}`);
+assert(["GIF89a", "GIF87a"].includes(gif.buf.subarray(0, 6).toString("ascii")), "gif magic missing");
+
 const metrics = await fetchBuf("/v1/metrics");
 assert(metrics.res.status === 404 || metrics.res.status === 401, `metrics should be locked down, got ${metrics.res.status}`);
 
